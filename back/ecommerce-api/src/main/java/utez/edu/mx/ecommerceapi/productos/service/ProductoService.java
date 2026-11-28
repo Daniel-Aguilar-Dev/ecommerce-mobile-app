@@ -2,11 +2,13 @@ package utez.edu.mx.ecommerceapi.productos.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.SQLException;
 import java.util.*;
 
 import com.github.slugify.Slugify;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -193,6 +195,7 @@ public class ProductoService {
 
     @Transactional
     public ApiResponse<ProductoDto> postProduct(ProductoDto dto, MultipartFile file) {
+        validarStockReservado(dto);
         Categoria categoria = categoriaService.obtenerCategoriaPorId(dto.getCategoria().getId());
 
         if (existByName(dto.getNombre())) throw new BusinessException(
@@ -221,8 +224,15 @@ public class ProductoService {
             post = productoRepository.saveAndFlush(producto);
         } catch (DataIntegrityViolationException e) {
             cloudinaryService.eliminar(img.publicId());
-            throw new BusinessException(ErrorCode.DATO_DUPLICADO,
-                    "El producto o su código de barras ya fueron registrados");
+            if (esViolacionStockReservado(e)) {
+                throw new BusinessException(ErrorCode.VALIDACION_FALLIDA,
+                        "El stock reservado no puede superar el stock actual");
+            }
+            if (esDuplicado(e)) {
+                throw new BusinessException(ErrorCode.DATO_DUPLICADO,
+                        "El nombre del producto o su código de barras ya fueron registrados");
+            }
+            throw e;
         } catch (RuntimeException e) {
             cloudinaryService.eliminar(img.publicId());
             throw e;
@@ -232,8 +242,38 @@ public class ProductoService {
         return ApiResponse.ok("Producto registrado correctamente", ProductoDto.fromEntity(post, url));
     }
 
+    private void validarStockReservado(ProductoDto dto) {
+        if (dto.getStockActual() != null && dto.getStockReservado() != null
+                && dto.getStockReservado() > dto.getStockActual()) {
+            throw new BusinessException(ErrorCode.VALIDACION_FALLIDA,
+                    "El stock reservado no puede superar el stock actual");
+        }
+    }
+
+    private boolean esViolacionStockReservado(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException constraint
+                    && "chk_stock_reservado".equalsIgnoreCase(constraint.getConstraintName())) {
+                return true;
+            }
+            if (cause.getMessage() != null && cause.getMessage().contains("chk_stock_reservado")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean esDuplicado(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof DuplicateKeyException) return true;
+            if (cause instanceof SQLException sql && sql.getErrorCode() == 1062) return true;
+        }
+        return false;
+    }
+
     @Transactional
     public ApiResponse<ProductoDto> putProduct(ProductoDto dto, MultipartFile file, Long id) {
+        validarStockReservado(dto);
         Producto existente = findByIdOrThrow(id);
         Categoria categoria = categoriaService.obtenerCategoriaPorId(dto.getCategoria().getId());
 

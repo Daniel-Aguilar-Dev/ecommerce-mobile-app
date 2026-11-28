@@ -347,6 +347,7 @@ class _NuevoProductoPageState extends State<_NuevoProductoPage>{
       // Required callback
       onSubmit: () async {
         if (_formKey.currentState!.validate()) {
+          final messenger = ScaffoldMessenger.of(context);
           final request = ProductoRequestDto(
               nombre: _nombreController.text,
               descripcion: _descripcionController.text,
@@ -361,13 +362,15 @@ class _NuevoProductoPageState extends State<_NuevoProductoPage>{
               categoria: {"id": _selectedCategoria!.id, "nombre": _selectedCategoria!.nombre, "descripcion": _selectedCategoria!.descripcion, "tieneProductos": _selectedCategoria!.tieneProductos}
           );
 
-          await vm.registrar(request: request, file: _foto!);
+          final registrado = await vm.registrar(request: request, file: _foto!);
+          if (!mounted) return;
 
-          if(vm.successMessage != null) {
+          if (registrado != null) {
             Navigator.pop(context, true);
-            AppToast.show(context, variant: ToastType.success, title: "¡Éxito!", message: vm.successMessage);
+            messenger.showSnackBar(const SnackBar(content: Text('Producto registrado correctamente')));
+          } else if (vm.errorMessage != null) {
+            messenger.showSnackBar(SnackBar(content: Text(vm.errorMessage!)));
           }
-          if(vm.errorMessage != null) { AppToast.show(context, variant: ToastType.error, title: "¡Error!", message: vm.errorMessage);}
         }
       },
 
