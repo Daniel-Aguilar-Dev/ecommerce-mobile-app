@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.PositiveOrZero;
 import lombok.*;
 import utez.edu.mx.ecommerceapi.productos.entity.Producto;
 import utez.edu.mx.ecommerceapi.shared.audit.AuditableEntity;
@@ -33,7 +32,11 @@ public class DetalleEntrada {
     @Column(nullable = false)
     private int cantidad;
 
-    @PositiveOrZero
+    @Positive
     @Column(name = "precio_unitario", nullable = false, precision = 12, scale = 4)
-    private Double precioUnitario;
+    private BigDecimal precioUnitario;
+
+    @Positive
+    @Column(name = "precio_venta", precision = 12, scale = 4)
+    private BigDecimal precioVenta;
 }

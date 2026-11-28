@@ -1,8 +1,9 @@
 package utez.edu.mx.ecommerceapi.inventario.dto;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.PositiveOrZero;
 
 public record DetalleEntradaRequest(
     @NotNull 
@@ -12,6 +13,10 @@ public record DetalleEntradaRequest(
     int cantidad,
 
     @NotNull 
-    @PositiveOrZero 
-    Double precioUnitario
+    @Positive
+    BigDecimal precioUnitario,
+
+    @NotNull
+    @Positive
+    BigDecimal precioVenta
 ) {}

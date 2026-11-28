@@ -1,11 +1,13 @@
 package utez.edu.mx.ecommerceapi.inventario.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
 public record EntradaResponse(
     Long id,
     LocalDateTime fecha,
+    String proveedor,
     String usuarioResponsable,
     List<DetalleResponse> detalles
 ) {
@@ -14,6 +16,7 @@ public record EntradaResponse(
         Long productoId,
         String productoNombre,
         int cantidad,
-        Double precioUnitario
+        BigDecimal precioUnitario,
+        BigDecimal precioVenta
     ) {}
 }

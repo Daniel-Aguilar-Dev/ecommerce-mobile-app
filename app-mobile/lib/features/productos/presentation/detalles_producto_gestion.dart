@@ -4,24 +4,18 @@ import 'package:ecommerce_app/core/theme/colors.dart';
 import 'package:ecommerce_app/features/inventario/presentation/widgets/entrada_individual_modal.dart';
 import 'package:ecommerce_app/features/inventario/presentation/widgets/perdida_individual_modal.dart';
 import 'package:ecommerce_app/features/productos/domain/producto.dart';
-import 'package:ecommerce_app/features/productos/presentation/viewmodel/producto_view_model.dart';
 import 'package:ecommerce_app/features/productos/domain/producto_repository.dart';
 import 'package:ecommerce_app/features/productos/presentation/widgets/detalles_section.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
 
 class DetallesProductoGestion extends StatelessWidget {
   const DetallesProductoGestion({ super.key, required this.productoId });
   final int productoId;
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (ctx) => ProductoViewModel(
-        productoRepository: ctx.read<ProductoRepository>(),
-      ),
-      child: _DetallesView(productoId: productoId)
-    );
+    return _DetallesView(productoId: productoId);
   }
 }
 
@@ -34,25 +28,46 @@ class _DetallesView extends StatefulWidget{
 }
 
 class _DetallesViewState extends State<_DetallesView> {
-  late final productoId = widget.productoId;
-
-  late final Future<Producto?> _productoFuture;
+  Producto? _producto;
+  bool _cargando = true;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _productoFuture =
-        context.read<ProductoRepository>().unoPorId(productoId);
+    _cargarProducto();
+  }
+
+  Future<void> _cargarProducto() async {
+    setState(() {
+      _cargando = true;
+      _error = null;
+    });
+    try {
+      final actualizado = await context
+          .read<ProductoRepository>()
+          .unoPorId(widget.productoId);
+      if (mounted) setState(() => _producto = actualizado);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = error.toString());
+        if (_producto != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Se registró el movimiento, pero no se pudo actualizar el stock.')),
+          );
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _cargando = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBarExterno(title: "Detalles del producto"),
-      body: FutureBuilder<Producto?>(
-        future: _productoFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
+      body: Builder(builder: (context) {
+          if (_cargando && _producto == null) {
             return Center(
               child: CircularProgressIndicator(
                 strokeWidth: 4,
@@ -62,11 +77,11 @@ class _DetallesViewState extends State<_DetallesView> {
             );
           }
 
-          if (snapshot.hasError) {
-            return StatusView.error(message: snapshot.error.toString());
+          if (_error != null && _producto == null) {
+            return StatusView.error(message: _error!);
           }
 
-          final prod = snapshot.data;
+          final prod = _producto;
           if (prod == null) {
             // HU-2.3: si no se encuentra, pantalla de registro no encontrado
             return StatusView.error(message: "Producto no encontrado");
@@ -90,10 +105,13 @@ class _DetallesViewState extends State<_DetallesView> {
                       children: [
                         Expanded(child:
                         OutlinedButton(
-                          onPressed: () => showDialog(
-                            context: context,
-                            builder: (context) => PerdidaIndividualModal(producto: prod)
-                          ),
+                          onPressed: () async {
+                            final registrada = await showDialog<bool>(
+                              context: context,
+                              builder: (context) => PerdidaIndividualModal(producto: prod),
+                            );
+                            if (registrada == true && mounted) await _cargarProducto();
+                          },
                           style: ButtonStyle(
                             foregroundColor: WidgetStatePropertyAll(AppColors.primario.c400),
                             backgroundColor: const WidgetStatePropertyAll(Colors.white),
@@ -114,10 +132,13 @@ class _DetallesViewState extends State<_DetallesView> {
                         ),
                         Expanded(child:
                         FilledButton(
-                          onPressed: () => showDialog(
-                            context: context,
-                            builder: (context) => EntradaIndividualModal(producto: prod)
-                          ),
+                          onPressed: () async {
+                            final registrada = await showDialog<bool>(
+                              context: context,
+                              builder: (context) => EntradaIndividualModal(producto: prod),
+                            );
+                            if (registrada == true && mounted) await _cargarProducto();
+                          },
                           style: ButtonStyle(
                             backgroundColor: WidgetStatePropertyAll(AppColors.primario.c400),
                             foregroundColor: WidgetStatePropertyAll(Colors.white),
@@ -138,8 +159,7 @@ class _DetallesViewState extends State<_DetallesView> {
               ]
             ),
           );
-        }
-      ),
+        }),
     );
   }
 }

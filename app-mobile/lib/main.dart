@@ -14,6 +14,12 @@ import 'package:ecommerce_app/features/pedidos/data/pedido_data_source.dart';
 import 'package:ecommerce_app/features/pedidos/data/repositories/pedido_repository_impl.dart';
 import 'package:ecommerce_app/features/pedidos/domain/pedido_repository.dart';
 import 'package:ecommerce_app/features/pedidos/presentation/viewmodel/pedido_view_model.dart';
+import 'package:ecommerce_app/features/inventario/data/entrada_data_source.dart';
+import 'package:ecommerce_app/features/inventario/data/entrada_repository_impl.dart';
+import 'package:ecommerce_app/features/inventario/domain/entrada_repository.dart';
+import 'package:ecommerce_app/features/inventario/data/salida_data_source.dart';
+import 'package:ecommerce_app/features/inventario/data/salida_repository_impl.dart';
+import 'package:ecommerce_app/features/inventario/domain/salida_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
@@ -76,6 +82,12 @@ Future<void> main() async {
   final pedidoRepository = PedidoRepositoryImpl(
     dataSource: PedidoDataSource(apiClient: protectedApiClient),
   );
+  final entradaRepository = EntradaRepositoryImpl(
+    dataSource: EntradaDataSource(apiClient: protectedApiClient),
+  );
+  final salidaRepository = SalidaRepositoryImpl(
+    dataSource: SalidaDataSource(apiClient: protectedApiClient),
+  );
   final carritoViewModel = CarritoViewModel(productoRepository: productoRepository, carritoDatasource: CarritoLocalDatasource(db: db));
   // La revisión inicial rota el refresh token guardado si todavía es válido.
   unawaited(authViewModel.inicializar());
@@ -93,6 +105,8 @@ Future<void> main() async {
         Provider<CategoriaRepository>.value(value: categoriaRepository),
         Provider<ProductoRepository>.value(value: productoRepository),
         Provider<PedidoRepository>.value(value: pedidoRepository),
+        Provider<EntradaRepository>.value(value: entradaRepository),
+        Provider<SalidaRepository>.value(value: salidaRepository),
         Provider<AuthenticatedApiClient>.value(value: protectedApiClient),
         ChangeNotifierProvider<AuthViewModel>.value(value: authViewModel),
         ChangeNotifierProvider<CarritoViewModel>.value(value: carritoViewModel),

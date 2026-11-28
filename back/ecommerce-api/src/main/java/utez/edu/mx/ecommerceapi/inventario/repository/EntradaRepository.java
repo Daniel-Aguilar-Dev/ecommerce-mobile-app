@@ -17,18 +17,18 @@ public interface EntradaRepository extends JpaRepository<Entrada, Long> {
         JOIN FETCH e.usuario
         LEFT JOIN FETCH e.detalles d
         LEFT JOIN FETCH d.producto
-        WHERE (:id_producto IS NULL OR EXISTS (
+        WHERE (:productoId IS NULL OR EXISTS (
             SELECT d2.id
             FROM DetalleEntrada d2
             WHERE d2.entrada = e
-              AND d2.producto.id = :id_producto
+              AND d2.producto.id = :productoId
         ))
-        AND (:fechaInicio IS NULL OR e.fecha_entrada >= :fechaInicio)
-        AND (:fechaFin IS NULL OR e.fecha_entrada <= :fechaFin)
-        ORDER BY e.fecha_entrada DESC
+        AND (:fechaInicio IS NULL OR e.fechaEntrada >= :fechaInicio)
+        AND (:fechaFin IS NULL OR e.fechaEntrada <= :fechaFin)
+        ORDER BY e.fechaEntrada DESC
         """)
     List<Entrada> buscarHistorial(
-        @Param("id_producto") Long productoId,
+        @Param("productoId") Long productoId,
         @Param("fechaInicio") LocalDateTime fechaInicio,
         @Param("fechaFin") LocalDateTime fechaFin
     );

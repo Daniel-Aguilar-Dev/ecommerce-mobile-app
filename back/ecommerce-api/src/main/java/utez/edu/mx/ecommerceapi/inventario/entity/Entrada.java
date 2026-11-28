@@ -1,12 +1,10 @@
 package utez.edu.mx.ecommerceapi.inventario.entity;
 
-import java.sql.Date;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,6 +28,9 @@ public class Entrada {
 
     @Column(name = "fecha_entrada", nullable = false)
     private LocalDateTime fechaEntrada;
+
+    @Column(name = "proveedor", nullable = false, length = 120)
+    private String proveedor;
 
     @OneToMany(mappedBy = "entrada", cascade = CascadeType.ALL)
     private List<DetalleEntrada> detalles = new ArrayList<>();

@@ -1,4 +1,4 @@
-/*package utez.edu.mx.ecommerceapi.inventario.controller;
+package utez.edu.mx.ecommerceapi.inventario.controller;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -54,4 +54,3 @@ public class EntradaController {
         return ResponseEntity.ok(ApiResponse.ok("Entrada obtenida correctamente", entradaService.obtener(id)));
     }
 }
-*/
