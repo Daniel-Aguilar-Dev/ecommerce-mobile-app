@@ -220,6 +220,8 @@ class ProductoViewModel extends ChangeNotifier{
 
   void _comenzarOperacion() {
     _isLoading = true;
+    _errorMessage = null;
+    _successMessage = null;
     notifyListeners();
   }
 
