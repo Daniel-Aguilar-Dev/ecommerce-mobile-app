@@ -197,23 +197,25 @@ class _ProductosViewState extends State<_ProductosView> {
           PressableItem(
             icon: LucideIcons.packagePlus,
             text: "Reabastecer",
-            onPress: () {
+            onPress: () async {
               Navigator.pop(sheetContext);
-              showDialog(
+              final registrada = await showDialog<bool>(
                 context: context,
                 builder: (context) => EntradaIndividualModal(producto: prod)
               );
+              if (registrada == true && mounted) await vm.cargar(true);
             },
           ),
           PressableItem(
             icon: LucideIcons.packageMinus,
             text: "Registrar merma",
-            onPress: () {
+            onPress: () async {
               Navigator.pop(sheetContext);
-              showDialog(
+              final salidaRegistrada = await showDialog<bool>(
                 context: context,
                 builder: (context) => PerdidaIndividualModal(producto: prod)
               );
+              if (salidaRegistrada == true && mounted) await vm.cargar(true);
             },
           ),
           if(esAdmin) PressableItem(
