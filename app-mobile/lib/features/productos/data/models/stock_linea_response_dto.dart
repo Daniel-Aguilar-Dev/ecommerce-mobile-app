@@ -5,7 +5,7 @@ class StockLineaResponseDto {
     required this.solicitado,
     required this.disponible,
     required this.suficiente,
-    required this.motivo
+    this.motivo,
   });
 
   final int productoId;
@@ -13,7 +13,7 @@ class StockLineaResponseDto {
   final int solicitado;
   final int disponible;
   final bool suficiente;
-  final String motivo;
+  final String? motivo;
 
   factory StockLineaResponseDto.fromJson(Map<String, dynamic> json) {
     return StockLineaResponseDto(
@@ -22,7 +22,7 @@ class StockLineaResponseDto {
       solicitado: json['solicitado'] as int,
       disponible: json['disponible'] as int,
       suficiente: json['suficiente'] as bool,
-      motivo: json['motivo'] as String,
+      motivo: json['motivo'] as String?,
     );
   }
 }

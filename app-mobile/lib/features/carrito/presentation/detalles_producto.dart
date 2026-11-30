@@ -15,28 +15,27 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 class DetallesProducto extends StatelessWidget {
-  const DetallesProducto({ super.key, required this.productoId });
+  const DetallesProducto({super.key, required this.productoId});
   final int productoId;
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-        create: (ctx) => ProductoViewModel(
-          productoRepository: ctx.read<ProductoRepository>(),
-        ),
-        child: _DetallesView(productoId: productoId)
+      create: (ctx) =>
+          ProductoViewModel(productoRepository: ctx.read<ProductoRepository>()),
+      child: _DetallesView(productoId: productoId),
     );
   }
 }
 
-class _DetallesView extends StatefulWidget{
-  const _DetallesView({ required this.productoId });
+class _DetallesView extends StatefulWidget {
+  const _DetallesView({required this.productoId});
   final int productoId;
 
   @override
   State<StatefulWidget> createState() => _DetallesViewState();
 }
 
-class _DetallesViewState extends State<_DetallesView>{
+class _DetallesViewState extends State<_DetallesView> {
   late final productoId = widget.productoId;
   int cantidad = 1;
   int stockNuevo = 0;
@@ -60,8 +59,9 @@ class _DetallesViewState extends State<_DetallesView>{
   @override
   void initState() {
     super.initState();
-    _productoFuture =
-        context.read<ProductoRepository>().unoPublicoPorId(productoId);
+    _productoFuture = context.read<ProductoRepository>().unoPublicoPorId(
+      productoId,
+    );
   }
 
   @override
@@ -120,7 +120,8 @@ class _DetallesViewState extends State<_DetallesView>{
                       crossAxisAlignment: .start,
                       children: [
                         GestureDetector(
-                          onTap: () => mostrarImagenCompleta('foto-producto-${prod.id}'),
+                          onTap: () =>
+                              mostrarImagenCompleta('foto-producto-${prod.id}'),
                           child: Hero(
                             tag: 'foto-producto-${prod.id}',
                             child: AspectRatio(
@@ -132,7 +133,9 @@ class _DetallesViewState extends State<_DetallesView>{
                                   child: SizedBox(
                                     width: 24,
                                     height: 24,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
                                   ),
                                 ),
                                 errorWidget: (_, __, ___) => Image.asset(
@@ -151,11 +154,32 @@ class _DetallesViewState extends State<_DetallesView>{
                             mainAxisAlignment: .start,
                             crossAxisAlignment: .start,
                             children: [
-                              Text(prod.marca, style: theme.textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.w300, color: AppColors.primario.c900)),
-                              Text(prod.nombre, style: theme.textTheme.titleLarge!.copyWith(fontWeight: FontWeight.w500, fontSize: 24)),
-                              Text("\$ ${prod.precio.toStringAsFixed(2)}", style: TextStyle(fontSize: 36, fontWeight: FontWeight.w600)),
+                              Text(
+                                prod.marca,
+                                style: theme.textTheme.bodyMedium!.copyWith(
+                                  fontWeight: FontWeight.w300,
+                                  color: AppColors.primario.c900,
+                                ),
+                              ),
+                              Text(
+                                prod.nombre,
+                                style: theme.textTheme.titleLarge!.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 24,
+                                ),
+                              ),
+                              Text(
+                                "\$ ${prod.precio.toStringAsFixed(2)}",
+                                style: TextStyle(
+                                  fontSize: 36,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: tag.fondo,
                                   borderRadius: BorderRadius.circular(4),
@@ -168,28 +192,48 @@ class _DetallesViewState extends State<_DetallesView>{
                                   ),
                                 ),
                               ),
-                              Text(prod.descripcion, style: Theme.of(context).textTheme.bodyLarge,),
+                              Text(
+                                prod.descripcion,
+                                style: Theme.of(context).textTheme.bodyLarge,
+                              ),
                               const SizedBox(height: 16),
                               FutureBuilder(
                                 future: _similaresFuture,
                                 builder: (context, snapshot) {
-                                  if(snapshot.connectionState != ConnectionState.done) {
+                                  if (snapshot.connectionState !=
+                                      ConnectionState.done) {
                                     return Center(
-                                      child: SizedBox(width: 50, height: 50, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primario.c400)),
+                                      child: SizedBox(
+                                        width: 50,
+                                        height: 50,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: AppColors.primario.c400,
+                                        ),
+                                      ),
                                     );
                                   }
 
-                                  if(snapshot.data == null) return const SizedBox(height: 1);
+                                  if (snapshot.data == null)
+                                    return const SizedBox(height: 1);
 
-                                  final list = snapshot.data!.where((item) => item.id != prod.id).toList();
+                                  final list = snapshot.data!
+                                      .where((item) => item.id != prod.id)
+                                      .toList();
 
-                                  if(list.isNotEmpty) {
+                                  if (list.isNotEmpty) {
                                     return Column(
                                       crossAxisAlignment: .start,
                                       mainAxisAlignment: .start,
                                       mainAxisSize: .min,
                                       children: [
-                                        Text("Más en ${prod.categoria.nombre.toLowerCase()}", style: theme.textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w600)),
+                                        Text(
+                                          "Más en ${prod.categoria.nombre.toLowerCase()}",
+                                          style: theme.textTheme.titleMedium!
+                                              .copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
                                         const SizedBox(height: 8),
                                         SizedBox(
                                           height: 300,
@@ -198,26 +242,38 @@ class _DetallesViewState extends State<_DetallesView>{
                                             padding: EdgeInsets.zero,
                                             shrinkWrap: true,
                                             itemCount: list.length,
-                                            separatorBuilder: (_, __) => const SizedBox(width: 4),
+                                            separatorBuilder: (_, __) =>
+                                                const SizedBox(width: 4),
                                             itemBuilder: (context, i) {
                                               final p = list[i];
                                               return SizedBox(
                                                 width: 175,
                                                 child: ProductoCardPublic(
                                                   producto: p,
-                                                  onCardTouch: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DetallesProducto(productoId: p.id))),
+                                                  onCardTouch: () =>
+                                                      Navigator.push(
+                                                        context,
+                                                        MaterialPageRoute(
+                                                          builder: (_) =>
+                                                              DetallesProducto(
+                                                                productoId:
+                                                                    p.id,
+                                                              ),
+                                                        ),
+                                                      ),
                                                   onPressButton: () {},
-                                                  showButton: false
+                                                  showButton: false,
                                                 ),
                                               );
-                                            }
+                                            },
                                           ),
-                                        )
+                                        ),
                                       ],
                                     );
                                   }
                                   return const SizedBox(height: 1);
-                              }),
+                                },
+                              ),
                             ],
                           ),
                         ),
@@ -227,7 +283,9 @@ class _DetallesViewState extends State<_DetallesView>{
                 ),
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    border: Border(top: BorderSide(color: AppColors.border, width: 1)),
+                    border: Border(
+                      top: BorderSide(color: AppColors.border, width: 1),
+                    ),
                   ),
                   child: Padding(
                     padding: .all(16),
@@ -236,43 +294,79 @@ class _DetallesViewState extends State<_DetallesView>{
                       mainAxisAlignment: .spaceBetween,
                       spacing: 16,
                       children: [
-                        CantidadInput(max: stockNuevo == 0 ? prod.stock : stockNuevo, min: 1, acceptZero: false, onChange: (val) => setState(() => cantidad = val), key: ValueKey(_resetInput)),
+                        CantidadInput(
+                          max: stockNuevo == 0 ? prod.stock : stockNuevo,
+                          min: 1,
+                          acceptZero: false,
+                          onChange: (val) => setState(() => cantidad = val),
+                          key: ValueKey(_resetInput),
+                        ),
                         Expanded(
-                        child: FilledButton(
-                          onPressed: () async {
-                            vm.limpiarMensajes();
-                            if(prod.stock <= 0) return;
-                            int stockReal =  await vm.agregarAlCarrito(prod, cantidad);
-                            if(vm.errorMessage != null){
-                              setState(() {
-                                cantidad = 1;
-                                stockNuevo = stockReal;
-                                _resetInput++; // recrea el input en 1
-                              });
-                              AppToast.show(context, variant: ToastType.info, title: "¡Información!", message: vm.errorMessage);
-                            }else {
-                              AppToast.show(context, variant: ToastType.success, title: "¡Éxito!", message: vm.successMessage);
-                            }
-                          },
-                          style: ButtonStyle(
-                            backgroundColor: WidgetStatePropertyAll(
-                              prod.stock <= 0 ? AppColors.border : AppColors.primario.c400,
+                          child: FilledButton(
+                            onPressed: () async {
+                              vm.limpiarMensajes();
+                              if (prod.stock <= 0) return;
+                              final stockReal = await vm.agregarAlCarrito(
+                                prod,
+                                cantidad,
+                              );
+                              if (vm.errorMessage != null) {
+                                setState(() {
+                                  cantidad = 1;
+                                  stockNuevo = stockReal ?? 0;
+                                  _resetInput++; // recrea el input en 1
+                                });
+                                AppToast.show(
+                                  context,
+                                  variant: ToastType.info,
+                                  title: "¡Información!",
+                                  message: vm.errorMessage,
+                                );
+                              } else {
+                                AppToast.show(
+                                  context,
+                                  variant: ToastType.success,
+                                  title: "¡Éxito!",
+                                  message: vm.successMessage,
+                                );
+                              }
+                            },
+                            style: ButtonStyle(
+                              backgroundColor: WidgetStatePropertyAll(
+                                prod.stock <= 0
+                                    ? AppColors.border
+                                    : AppColors.primario.c400,
+                              ),
+                              shape: WidgetStatePropertyAll(
+                                RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
                             ),
-                            shape: WidgetStatePropertyAll(
-                              RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            ),
+                            child: vm.isLoading
+                                ? CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  )
+                                : Row(
+                                    crossAxisAlignment: .center,
+                                    mainAxisAlignment: .center,
+                                    spacing: 4,
+                                    children: [
+                                      const Icon(LucideIcons.shoppingCartPlus),
+                                      const Text("Agregar al carrito"),
+                                    ],
+                                  ),
                           ),
-                          child: vm.isLoading ? CircularProgressIndicator(strokeWidth: 2, color: Colors.white) : Row(crossAxisAlignment: .center, mainAxisAlignment: .center, spacing: 4,children: [const Icon(LucideIcons.shoppingCartPlus), const Text("Agregar al carrito")],)
-                          ),
-                        )
+                        ),
                       ],
                     ),
-                  )
-                )
+                  ),
+                ),
               ],
-            )
+            ),
           );
-        }
+        },
       ),
     );
   }

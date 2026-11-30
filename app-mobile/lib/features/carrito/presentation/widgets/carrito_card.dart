@@ -7,7 +7,13 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CarritoCard extends StatefulWidget {
-  const CarritoCard({ super.key, required this.item, required this.onUpdate, required this.deleteFunction, this.stockResponse });
+  const CarritoCard({
+    super.key,
+    required this.item,
+    required this.onUpdate,
+    required this.deleteFunction,
+    this.stockResponse,
+  });
 
   final CarritoItem item;
   final void Function() deleteFunction;
@@ -30,9 +36,7 @@ class _CarritoCardState extends State<CarritoCard> {
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 0.5,
       color: theme.colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -67,8 +71,9 @@ class _CarritoCardState extends State<CarritoCard> {
                               item.producto.nombre,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall!
-                                  .copyWith(fontWeight: FontWeight.bold),
+                              style: theme.textTheme.titleSmall!.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                           InkWell(
@@ -76,17 +81,20 @@ class _CarritoCardState extends State<CarritoCard> {
                             borderRadius: BorderRadius.circular(8),
                             child: Padding(
                               padding: const EdgeInsets.all(4),
-                              child: Icon(LucideIcons.trash,
-                                  size: 18,
-                                  color: AppColors.primario.c400),
+                              child: Icon(
+                                LucideIcons.trash,
+                                size: 18,
+                                color: AppColors.primario.c400,
+                              ),
                             ),
                           ),
                         ],
                       ),
                       Text(
                         '\$${item.producto.precio.toStringAsFixed(2)} c/u',
-                        style: theme.textTheme.bodySmall!
-                            .copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall!.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Row(
@@ -102,8 +110,9 @@ class _CarritoCardState extends State<CarritoCard> {
                           ),
                           Text(
                             '\$${subtotal.toStringAsFixed(2)}',
-                            style: theme.textTheme.titleMedium!
-                                .copyWith(fontWeight: FontWeight.bold),
+                            style: theme.textTheme.titleMedium!.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ],
                       ),
@@ -116,15 +125,19 @@ class _CarritoCardState extends State<CarritoCard> {
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.errorContainer,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  stockLinea.motivo,
-                  style: theme.textTheme.bodySmall!
-                      .copyWith(color: theme.colorScheme.onErrorContainer),
+                  stockLinea.motivo ?? 'Stock insuficiente',
+                  style: theme.textTheme.bodySmall!.copyWith(
+                    color: theme.colorScheme.onErrorContainer,
+                  ),
                 ),
               ),
             ],

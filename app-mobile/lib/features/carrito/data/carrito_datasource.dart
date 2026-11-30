@@ -11,12 +11,16 @@ class CarritoLocalDatasource {
   static const _key = 'carrito';
 
   void inicializarCarrito() {
-    _db.put(_key, Carrito.vacio().toJson());
+    if (!_db.containsKey(_key)) {
+      _db.put(_key, Carrito.vacio().toJson());
+    }
   }
 
   Carrito obtenerCarrito() {
-    final carrito =  Carrito.fromJson(_db.get(_key));
-    return carrito;
+    inicializarCarrito();
+    final guardado = _db.get(_key);
+    if (guardado is! Map) return const Carrito.vacio();
+    return Carrito.fromJson(Map<String, dynamic>.from(guardado));
   }
 
   int _contar(List<CarritoItem> items) =>
@@ -28,8 +32,10 @@ class CarritoLocalDatasource {
     final index = items.indexWhere((i) => i.producto.id == prod.id);
     if (index >= 0) {
       final actual = items[index];
-      items[index] =
-          CarritoItem(producto: actual.producto, cantidad: actual.cantidad + cantidad);
+      items[index] = CarritoItem(
+        producto: actual.producto,
+        cantidad: actual.cantidad + cantidad,
+      );
     } else {
       items.add(CarritoItem(producto: prod, cantidad: cantidad));
     }
@@ -38,8 +44,7 @@ class CarritoLocalDatasource {
   }
 
   void quitarDelCarrito(int prodId) {
-    final items = obtenerCarrito()
-        .items
+    final items = obtenerCarrito().items
         .where((p) => p.producto.id != prodId)
         .toList();
 
@@ -51,10 +56,10 @@ class CarritoLocalDatasource {
   }
 
   void vaciarCarrito() {
-    inicializarCarrito();
+    _db.put(_key, Carrito.vacio().toJson());
   }
 
-  Future<void> limpiarCarrito() async{
-    await _db.clear();
+  Future<void> limpiarCarrito() async {
+    await _db.put(_key, Carrito.vacio().toJson());
   }
 }
