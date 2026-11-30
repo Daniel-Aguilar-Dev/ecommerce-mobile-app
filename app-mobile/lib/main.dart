@@ -26,6 +26,7 @@ import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/date_symbol_data_local.dart';
+
 import 'core/logs/ambiente.dart';
 import 'core/logs/logger.dart';
 import 'core/network/api_client.dart';
@@ -43,8 +44,6 @@ Future<void> main() async {
   final dir = await getApplicationDocumentsDirectory();
   Hive.init(dir.path);
   final db = await Hive.openBox('ecommerce_box');
-
-  await db.clear();
 
   await initializeDateFormatting('es_MX', null);
   // En el emulador Android, 10.0.2.2 apunta al host donde corre Spring Boot.
@@ -68,16 +67,16 @@ Future<void> main() async {
   );
   final publicApiClient = PublicApiClient(apiClient: apiClient);
   final categoriaRepository = CategoriaRepositoryImpl(
-      datasource: CategoriaDataSource(
-          apiClientAuth: protectedApiClient,
-          apiClientPublic: publicApiClient
-      )
+    datasource: CategoriaDataSource(
+      apiClientAuth: protectedApiClient,
+      apiClientPublic: publicApiClient,
+    ),
   );
   final productoRepository = ProductoRepositoryImpl(
-      datasource: ProductoDataSource(
-          apiClientAuth: protectedApiClient,
-          apiClientPublic: publicApiClient
-      )
+    datasource: ProductoDataSource(
+      apiClientAuth: protectedApiClient,
+      apiClientPublic: publicApiClient,
+    ),
   );
   final pedidoRepository = PedidoRepositoryImpl(
     dataSource: PedidoDataSource(apiClient: protectedApiClient),
@@ -88,12 +87,18 @@ Future<void> main() async {
   final salidaRepository = SalidaRepositoryImpl(
     dataSource: SalidaDataSource(apiClient: protectedApiClient),
   );
-  final carritoViewModel = CarritoViewModel(productoRepository: productoRepository, carritoDatasource: CarritoLocalDatasource(db: db));
+  final carritoViewModel = CarritoViewModel(
+    productoRepository: productoRepository,
+    carritoDatasource: CarritoLocalDatasource(db: db),
+  );
   // La revisión inicial rota el refresh token guardado si todavía es válido.
   unawaited(authViewModel.inicializar());
   carritoViewModel.cargarCarrito();
 
-  Logger.info('Arranque', 'E-commerce app · ambiente=${Ambiente.actual.nombre}');
+  Logger.info(
+    'Arranque',
+    'E-commerce app · ambiente=${Ambiente.actual.nombre}',
+  );
   if (kDebugMode) {
     Logger.debug('API_URL', 'Url del servidor: $baseUrl');
   }

@@ -8,8 +8,10 @@ import 'package:ecommerce_app/features/productos/domain/producto_repository.dart
 import 'package:flutter/foundation.dart';
 
 class CarritoViewModel extends ChangeNotifier {
-  CarritoViewModel({ required ProductoRepository productoRepository, required this.carritoDatasource })
-      : _repository = productoRepository;
+  CarritoViewModel({
+    required ProductoRepository productoRepository,
+    required this.carritoDatasource,
+  }) : _repository = productoRepository;
 
   final ProductoRepository _repository;
   final CarritoLocalDatasource carritoDatasource;
@@ -49,8 +51,8 @@ class CarritoViewModel extends ChangeNotifier {
   }
 
   Future<void> cargar() async {
-     _comenzarFetch();
-     _limpiarErrorObjList();
+    _comenzarFetch();
+    _limpiarErrorObjList();
     try {
       final list = await _repository.listaPublica(_productoParams);
       _productos = list;
@@ -62,20 +64,25 @@ class CarritoViewModel extends ChangeNotifier {
     }
   }
 
-  void cargarCarrito(){
+  void cargarCarrito() {
     carritoDatasource.inicializarCarrito();
   }
 
   Carrito obtenerCarrito() => carritoDatasource.obtenerCarrito();
 
-  Future<void> agregarUnoAlCarrito(ProductoPublic prod) async{
+  Future<void> agregarUnoAlCarrito(ProductoPublic prod) async {
     _checkingStockId = prod.id;
-    int stock = await checarStock(prod, 1);
-    if(stock >= 1){
+    final stock = await checarStock(prod, 1);
+    if (stock == null) {
+      _checkingStockId = 0;
+      notifyListeners();
+      return;
+    }
+    if (stock >= 1) {
       carritoDatasource.agregarAlCarrito(prod, 1);
       _checkingStockId = 0;
     } else {
-      if(_errorMessage == null){
+      if (_errorMessage == null) {
         _errorMessage = "Producto agotado";
         _checkingStockId = 0;
         cargar();
@@ -84,10 +91,10 @@ class CarritoViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<int> agregarAlCarrito(ProductoPublic prod, int cantidad) async{
-    int stock = prod.stock;
-    stock = await checarStock(prod, cantidad);
-    if(cantidad <= stock){
+  Future<int?> agregarAlCarrito(ProductoPublic prod, int cantidad) async {
+    final stock = await checarStock(prod, cantidad);
+    if (stock == null) return null;
+    if (cantidad <= stock) {
       carritoDatasource.agregarAlCarrito(prod, cantidad);
       _successMessage = "Se agregó ${prod.nombre} al carrito";
     } else {
@@ -97,12 +104,12 @@ class CarritoViewModel extends ChangeNotifier {
     return stock;
   }
 
-  void removerDelCarrito(ProductoPublic prod){
+  void removerDelCarrito(ProductoPublic prod) {
     carritoDatasource.quitarDelCarrito(prod.id);
     notifyListeners();
   }
 
-  void actualizarCarrito(Carrito carrito){
+  void actualizarCarrito(Carrito carrito) {
     carritoDatasource.actualizarCarrito(carrito);
     notifyListeners();
   }
@@ -112,56 +119,102 @@ class CarritoViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<ProductoPublic?> obtenerUnoPorId(int id) async{
+  Future<ProductoPublic?> obtenerUnoPorId(int id) async {
     late final ProductoPublic prod;
     _comenzarOperacion();
     _limpiarErrorObj();
-    try{
+    try {
       prod = await _repository.unoPublicoPorId(id);
       return prod;
-    } catch (error){
+    } catch (error) {
       _errorMessage = _mensaje(error);
       _setErrorObj(error);
       return null;
-    } finally{
+    } finally {
       _terminarOperacion();
     }
   }
 
-  Future<int> checarStock(ProductoPublic prod, int cantidad) async{
-    int stockActual = prod.stock;
+  Future<int?> checarStock(ProductoPublic prod, int cantidad) async {
     _limpiarErrorObj();
+    _errorMessage = null;
     _comenzarOperacion();
-    try{
-      stockActual = await _repository.validarStock(prod.id, cantidad);
-      return stockActual;
-    } catch (error){
+    try {
+      return await _repository.validarStock(prod.id, cantidad);
+    } catch (error) {
       _errorMessage = _mensaje(error);
       _setErrorObj(error);
-    } finally{
+      return null;
+    } finally {
       _terminarOperacion();
     }
-    return stockActual;
   }
 
-  Future<List<StockLineaResponseDto>> checarStockCarrito(Carrito carrtio) async{
+  /// Actualiza los datos guardados de los productos y devuelve los cambios de precio.
+  /// `null` significa que no se pudieron consultar los productos.
+  Future<List<String>?> actualizarCarritoDesdeServidor(Carrito carrito) async {
     _comenzarOperacion();
+    _errorMessage = null;
     _limpiarErrorObj();
-    try{
-      return await _repository.validarCarrito(carrtio);
-    } catch (error){
+    try {
+      final cambiosPrecio = <String>[];
+      final itemsActualizados = await Future.wait(
+        carrito.items.map((item) async {
+          final productoActual = await _repository.unoPublicoPorId(
+            item.producto.id,
+          );
+          if (productoActual.precio != item.producto.precio) {
+            cambiosPrecio.add(
+              '${item.producto.nombre}: \$${item.producto.precio.toStringAsFixed(2)} → '
+              '\$${productoActual.precio.toStringAsFixed(2)}',
+            );
+          }
+          return CarritoItem(producto: productoActual, cantidad: item.cantidad);
+        }),
+      );
+      final carritoActualizado = Carrito(
+        items: itemsActualizados,
+        cantidad: itemsActualizados.fold(
+          0,
+          (total, item) => total + item.cantidad,
+        ),
+      );
+      carritoDatasource.actualizarCarrito(carritoActualizado);
+      notifyListeners();
+      return cambiosPrecio;
+    } catch (error) {
       _errorMessage = _mensaje(error);
       _setErrorObj(error);
-      return [];
-    } finally{
+      return null;
+    } finally {
       _terminarOperacion();
     }
   }
 
-  Future<List<ProductoPublic>> getProudctosSimilares(int categoria) async{
-    try{
-      return await _repository.listaPublica(ProductoParamsPublic(categoria: categoria));
-    } catch (_){
+  /// Devuelve `null` si la consulta falló; una lista vacía significa stock validado.
+  Future<List<StockLineaResponseDto>?> checarStockCarrito(
+    Carrito carrito,
+  ) async {
+    _comenzarOperacion();
+    _limpiarErrorObj();
+    _errorMessage = null;
+    try {
+      return await _repository.validarCarrito(carrito);
+    } catch (error) {
+      _errorMessage = _mensaje(error);
+      _setErrorObj(error);
+      return null;
+    } finally {
+      _terminarOperacion();
+    }
+  }
+
+  Future<List<ProductoPublic>> getProudctosSimilares(int categoria) async {
+    try {
+      return await _repository.listaPublica(
+        ProductoParamsPublic(categoria: categoria),
+      );
+    } catch (_) {
       return [];
     }
   }
@@ -172,7 +225,7 @@ class CarritoViewModel extends ChangeNotifier {
     await cargar();
   }
 
-  Future<void> limpiarCarrito()async{
+  Future<void> limpiarCarrito() async {
     await carritoDatasource.limpiarCarrito();
   }
 
@@ -196,7 +249,7 @@ class CarritoViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
   }
-  
+
   void _terminarFetching() {
     _isFetching = false;
     notifyListeners();
@@ -211,14 +264,14 @@ class CarritoViewModel extends ChangeNotifier {
 
   void _limpiarErrorObj() => errorObj = null;
 
-  void _setErrorObj(Object error){
-    if(error is ApiException){
+  void _setErrorObj(Object error) {
+    if (error is ApiException) {
       errorObj = error;
     }
   }
 
-  void _setErrorObjList(Object error){
-    if(error is ApiException){
+  void _setErrorObjList(Object error) {
+    if (error is ApiException) {
       errorObjList = error;
     }
   }
