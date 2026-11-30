@@ -6,8 +6,12 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import utez.edu.mx.ecommerceapi.usuarios.entity.Usuario;
 import utez.edu.mx.ecommerceapi.shared.audit.AuditableEntity;
+import utez.edu.mx.ecommerceapi.pagos.entity.Pago;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,10 +27,29 @@ public class Venta extends AuditableEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "pedido_id", nullable = false, unique = true)
+    private Long pedidoId;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "usuario_id", nullable = false)
+    private Usuario responsable;
+
+    @Column(name = "fecha_venta", nullable = false)
+    private LocalDateTime fechaVenta;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal total;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal utilidad;
+
     @OneToMany(
             mappedBy = "venta",
             cascade = CascadeType.ALL,
             orphanRemoval = true
     )
     private List<DetalleVenta> detalles = new ArrayList<>();
+
+    @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Pago> pagos = new ArrayList<>();
 }

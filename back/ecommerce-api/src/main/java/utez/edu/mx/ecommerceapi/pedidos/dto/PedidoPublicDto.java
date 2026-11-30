@@ -32,6 +32,7 @@ public class PedidoPublicDto {
     private String textPedido;
     private String motivoRechazo;
     private LocalDateTime fechaEntrega;
+    private Long ventaId;
 
     /** Solo se envía al CLIENTE dueño y con el pedido en PED_LISTO (HU-6.8). */
     private String codigoQr;
@@ -61,6 +62,7 @@ public class PedidoPublicDto {
         dto.setTextPedido(pedido.getTextPedido());
         dto.setMotivoRechazo(pedido.getMotivoRechazo());
         dto.setFechaEntrega(pedido.getFechaEntrega());
+        dto.setVentaId(pedido.getVentaId());
         dto.setEntregable(pedido.getEstado() == PedidoEstadoEnum.PED_LISTO);
         return dto;
     }

@@ -15,6 +15,7 @@ class PedidoPublic {
     this.motivoRechazo,
     this.fechaEntrega,
     this.createdAt,
+    this.ventaId,
     this.entregable = false,
   });
 
@@ -31,6 +32,7 @@ class PedidoPublic {
   final String? motivoRechazo;
   final DateTime? fechaEntrega;
   final DateTime? createdAt;
+  final int? ventaId;
   final bool entregable;
 }
 

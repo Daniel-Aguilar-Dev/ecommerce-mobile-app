@@ -74,6 +74,8 @@ public class SecurityConfig {
                                                 .hasRole("ADMINISTRADOR")
                                                 .requestMatchers("/api/v1/productos/**")
                                                 .hasAnyRole("EMPLEADO", "ADMINISTRADOR")
+                                                .requestMatchers("/api/v1/ventas/**", "/api/v1/pagos/**")
+                                                .hasAnyRole("EMPLEADO", "ADMINISTRADOR")
                                                 .requestMatchers("/api/v1/ping")
                                                 .hasAnyRole("CLIENTE", "EMPLEADO", "ADMINISTRADOR")
                                                 .requestMatchers(HttpMethod.POST, "/api/v1/pedidos").hasRole("CLIENTE")

@@ -63,7 +63,9 @@ class _PedidosPageState extends State<PedidosPage> {
     final pedido = await vm.buscarQr(codigo);
     if (!mounted) return;
     if (pedido == null) {
-      _mostrarError(vm.errorMessage ?? 'El código no corresponde a un pedido válido.');
+      _mostrarError(
+        vm.errorMessage ?? 'El código no corresponde a un pedido válido.',
+      );
       return;
     }
 
@@ -120,14 +122,20 @@ class _PedidosPageState extends State<PedidosPage> {
       _mostrarError(vm.errorMessage ?? 'No se pudo completar la entrega.');
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Pedido ${entregado.textPedido} entregado.')),
+        SnackBar(
+          content: Text(
+            'Pedido ${entregado.textPedido} entregado. '
+            '${entregado.ventaId == null ? 'Venta registrada.' : 'Venta #${entregado.ventaId} registrada.'}',
+          ),
+        ),
       );
       await _cargar(context);
     }
   }
 
   void _mostrarError(String mensaje) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensaje)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(mensaje)));
   }
 
   @override
@@ -219,26 +227,28 @@ class _PedidosPageState extends State<PedidosPage> {
     );
   }
 
-  static String _mensajeEstadoNoEntregable(PedidoEstado estado) => switch (estado) {
+  static String _mensajeEstadoNoEntregable(PedidoEstado estado) =>
+      switch (estado) {
         PedidoEstado.PED_ENTREGADO => 'Este pedido ya fue entregado.',
-        PedidoEstado.PED_CANCELADO => 'Este pedido fue cancelado y no puede entregarse.',
+        PedidoEstado.PED_CANCELADO =>
+          'Este pedido fue cancelado y no puede entregarse.',
         _ => 'El pedido todavía no está listo para recoger.',
       };
 
   static String _estadoLabel(PedidoEstado estado) => switch (estado) {
-        PedidoEstado.PED_PENDIENTE => 'Pendiente',
-        PedidoEstado.PED_CONFIRMADO => 'Confirmado',
-        PedidoEstado.PED_LISTO => 'Listo para recoger',
-        PedidoEstado.PED_ENTREGADO => 'Entregado',
-        PedidoEstado.PED_RECHAZADO => 'Rechazado',
-        PedidoEstado.PED_CANCELADO => 'Cancelado',
-      };
+    PedidoEstado.PED_PENDIENTE => 'Pendiente',
+    PedidoEstado.PED_CONFIRMADO => 'Confirmado',
+    PedidoEstado.PED_LISTO => 'Listo para recoger',
+    PedidoEstado.PED_ENTREGADO => 'Entregado',
+    PedidoEstado.PED_RECHAZADO => 'Rechazado',
+    PedidoEstado.PED_CANCELADO => 'Cancelado',
+  };
 
   static String _metodoLabel(MetodoPago value) => switch (value) {
-        MetodoPago.M_EFECTIVO => 'Efectivo',
-        MetodoPago.M_TARJETA => 'Tarjeta',
-        MetodoPago.M_TRANSFERENCIA => 'Transferencia',
-      };
+    MetodoPago.M_EFECTIVO => 'Efectivo',
+    MetodoPago.M_TARJETA => 'Tarjeta',
+    MetodoPago.M_TRANSFERENCIA => 'Transferencia',
+  };
 }
 
 class _PedidoCard extends StatelessWidget {
@@ -261,7 +271,9 @@ class _PedidoCard extends StatelessWidget {
     if (esCliente && pedido.estado == PedidoEstado.PED_PENDIENTE) {
       acciones.add(
         TextButton(
-          onPressed: loading ? null : () => onAction(() => vm.cancelar(pedido.id)),
+          onPressed: loading
+              ? null
+              : () => onAction(() => vm.cancelar(pedido.id)),
           child: const Text('Cancelar'),
         ),
       );
@@ -272,7 +284,9 @@ class _PedidoCard extends StatelessWidget {
             TextButton(
               onPressed: loading
                   ? null
-                  : () => onAction(() async { await vm.confirmar(pedido.id); }),
+                  : () => onAction(() async {
+                      await vm.confirmar(pedido.id);
+                    }),
               child: const Text('Confirmar'),
             ),
             TextButton(
@@ -286,7 +300,9 @@ class _PedidoCard extends StatelessWidget {
             TextButton(
               onPressed: loading
                   ? null
-                  : () => onAction(() async { await vm.marcarListo(pedido.id); }),
+                  : () => onAction(() async {
+                      await vm.marcarListo(pedido.id);
+                    }),
               child: const Text('Marcar listo'),
             ),
           );
@@ -310,7 +326,11 @@ class _PedidoCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                Chip(label: Text(pedido.estado.name.replaceFirst('PED_', '').toLowerCase())),
+                Chip(
+                  label: Text(
+                    pedido.estado.name.replaceFirst('PED_', '').toLowerCase(),
+                  ),
+                ),
               ],
             ),
             if (!esCliente && pedido.clienteNombre != null)
@@ -369,11 +389,14 @@ class _PedidoCard extends StatelessWidget {
     );
     controller.dispose();
     if (motivo != null && motivo.isNotEmpty) {
-      await onAction(() async { await vm.rechazar(pedido.id, motivo); });
+      await onAction(() async {
+        await vm.rechazar(pedido.id, motivo);
+      });
     }
   }
 
-  Future<void> _mostrarQr(BuildContext context, String codigo) => showDialog<void>(
+  Future<void> _mostrarQr(BuildContext context, String codigo) =>
+      showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text('Pedido ${pedido.textPedido} listo para recoger'),
@@ -387,7 +410,9 @@ class _PedidoCard extends StatelessWidget {
                 semanticsLabel: 'Código QR del pedido ${pedido.textPedido}',
               ),
               const SizedBox(height: 12),
-              const Text('Muestra este código al empleado al recoger tu pedido.'),
+              const Text(
+                'Muestra este código al empleado al recoger tu pedido.',
+              ),
             ],
           ),
           actions: [
@@ -408,7 +433,8 @@ class _PedidoEscaneadoDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final listo = pedido.estado == PedidoEstado.PED_LISTO;
     final estado = switch (pedido.estado) {
-      PedidoEstado.PED_ENTREGADO => 'Ya fue entregado; no se puede entregar de nuevo.',
+      PedidoEstado.PED_ENTREGADO =>
+        'Ya fue entregado; no se puede entregar de nuevo.',
       PedidoEstado.PED_CANCELADO => 'Fue cancelado y no se puede entregar.',
       PedidoEstado.PED_LISTO => 'Listo para recoger.',
       _ => 'Todavía no está listo para recoger.',
