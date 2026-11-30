@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import utez.edu.mx.ecommerceapi.usuarios.entity.Usuario;
+import utez.edu.mx.ecommerceapi.ventas.entity.Venta;
 
 @Getter @Setter @NoArgsConstructor
 @Entity @Table(name = "salidas")
@@ -23,6 +24,10 @@ public class Salida {
     private MotivoSalidaEnum motivo;
     @Column(length = 500)
     private String observaciones;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "venta_id", unique = true)
+    private Venta venta;
     @OneToMany(mappedBy = "salida", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<DetalleSalida> detalles = new ArrayList<>();
 }

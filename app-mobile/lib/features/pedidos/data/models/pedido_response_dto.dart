@@ -12,22 +12,25 @@ class PedidoResponseDto {
     final items = rawItems is List
         ? rawItems.map((e) => _parseItem(_asMap(e))).toList()
         : <PedidoItem>[];
-    return PedidoResponseDto(PedidoPublic(
-      id: _toInt(json['id']),
-      estado: PedidoEstado.fromJson(json['estado'] as String),
-      costo: _toDouble(json['costo']),
-      fecha: _toDate(json['fecha']),
-      carrito: items,
-      numPedido: _toInt(json['numPedido']),
-      textPedido: json['textPedido'] as String? ?? '',
-      clienteId: _toNullableInt(json['clienteId']),
-      clienteNombre: json['clienteNombre'] as String?,
-      codigoQr: json['codigoQr'] as String?,
-      motivoRechazo: json['motivoRechazo'] as String?,
-      fechaEntrega: _toDate(json['fechaEntrega']),
-      createdAt: _toDate(json['createdAt']),
-      entregable: json['entregable'] as bool? ?? false,
-    ));
+    return PedidoResponseDto(
+      PedidoPublic(
+        id: _toInt(json['id']),
+        estado: PedidoEstado.fromJson(json['estado'] as String),
+        costo: _toDouble(json['costo']),
+        fecha: _toDate(json['fecha']),
+        carrito: items,
+        numPedido: _toInt(json['numPedido']),
+        textPedido: json['textPedido'] as String? ?? '',
+        clienteId: _toNullableInt(json['clienteId']),
+        clienteNombre: json['clienteNombre'] as String?,
+        codigoQr: json['codigoQr'] as String?,
+        motivoRechazo: json['motivoRechazo'] as String?,
+        fechaEntrega: _toDate(json['fechaEntrega']),
+        createdAt: _toDate(json['createdAt']),
+        ventaId: _toNullableInt(json['ventaId']),
+        entregable: json['entregable'] as bool? ?? false,
+      ),
+    );
   }
 
   static PedidoItem _parseItem(Map<String, dynamic> item) {
@@ -45,7 +48,8 @@ class PedidoResponseDto {
       value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
 
   static int _toInt(dynamic value) => value is num ? value.toInt() : 0;
-  static int? _toNullableInt(dynamic value) => value is num ? value.toInt() : null;
+  static int? _toNullableInt(dynamic value) =>
+      value is num ? value.toInt() : null;
   static double _toDouble(dynamic value) => value is num ? value.toDouble() : 0;
 
   static DateTime? _toDate(dynamic value) {

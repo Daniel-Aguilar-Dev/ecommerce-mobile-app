@@ -7,9 +7,12 @@ import org.springframework.transaction.annotation.Transactional;
 import utez.edu.mx.ecommerceapi.inventario.dto.SalidaRequest;
 import utez.edu.mx.ecommerceapi.inventario.dto.SalidaResponse;
 import utez.edu.mx.ecommerceapi.inventario.entity.DetalleSalida;
+import utez.edu.mx.ecommerceapi.inventario.entity.MotivoSalidaEnum;
 import utez.edu.mx.ecommerceapi.inventario.entity.Salida;
 import utez.edu.mx.ecommerceapi.inventario.repository.SalidaRepository;
 import utez.edu.mx.ecommerceapi.productos.service.ProductoService;
+import utez.edu.mx.ecommerceapi.shared.exception.BusinessException;
+import utez.edu.mx.ecommerceapi.shared.exception.ErrorCode;
 import utez.edu.mx.ecommerceapi.shared.exception.RecursoNoEncontradoException;
 import utez.edu.mx.ecommerceapi.shared.util.SecurityUtils;
 import utez.edu.mx.ecommerceapi.usuarios.repository.UsuarioRepository;
@@ -26,6 +29,10 @@ public class SalidaService {
 
     @Transactional
     public SalidaResponse registrar(SalidaRequest request) {
+        if (request.motivo() == MotivoSalidaEnum.VENTA_PEDIDO) {
+            throw new BusinessException(ErrorCode.VALIDACION_FALLIDA,
+                    "Las salidas por venta solo se generan al entregar un pedido");
+        }
         var userId = SecurityUtils.usuarioActualId();
         var usuario = usuarios.findById(userId).orElseThrow(() -> new RecursoNoEncontradoException("Usuario", userId));
         var producto = productos.findEntityByIdOrThrow(request.productoId());
@@ -53,6 +60,7 @@ public class SalidaService {
         var detalle = salida.getDetalles().getFirst();
         return new SalidaResponse(salida.getId(), detalle.getProducto().getId(), detalle.getProducto().getNombre(),
                 detalle.getCantidad(), salida.getMotivo(), salida.getObservaciones(), salida.getFecha(),
-                salida.getUsuario().getNombre() + " " + salida.getUsuario().getApellidos());
+                salida.getUsuario().getNombre() + " " + salida.getUsuario().getApellidos(),
+                salida.getVenta() == null ? null : salida.getVenta().getId());
     }
 }
