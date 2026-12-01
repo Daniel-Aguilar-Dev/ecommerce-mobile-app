@@ -2,6 +2,7 @@ package utez.edu.mx.ecommerceapi.ventas.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import utez.edu.mx.ecommerceapi.pagos.entity.EstadoPagoEnum;
 import utez.edu.mx.ecommerceapi.pagos.entity.MetodoPagoEnum;
@@ -11,7 +12,12 @@ public record VentaResponse(
         Long pedidoId,
         LocalDateTime fechaVenta,
         String responsable,
+        Long clienteId,
+        String cliente,
+        boolean credito,
+        LocalDate fechaPagoEsperada,
         BigDecimal total,
+        BigDecimal saldoPendiente,
         BigDecimal utilidad,
         List<DetalleResponse> detalles,
         List<PagoResponse> pagos) {

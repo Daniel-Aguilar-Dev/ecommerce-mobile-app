@@ -16,6 +16,7 @@ import 'package:ecommerce_app/features/categorias/presentation/categorias_page.d
 import 'package:ecommerce_app/features/productos/presentation/productos_page.dart';
 import 'package:ecommerce_app/features/productos/presentation/escanear_producto_page_one.dart';
 import 'package:ecommerce_app/features/pedidos/presentation/pedidos_page.dart';
+import 'package:ecommerce_app/features/ventas/presentation/ventas_page.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -110,7 +111,7 @@ List<NavItem> listEmpleado = [
   NavItem('Pedidos', LucideIcons.clipboardList, const PedidosPage(), "Pedidos"),
   NavItem('Escanear', LucideIcons.scanBox, EscanearProductoPageOne(), "Escanear producto", soloActiva: true),
   NavItem('Inventario', LucideIcons.packageOpen, const ProductosPage(), "Inventario"),
-  NavItem('Ventas', LucideIcons.chartColumn, const Text("Inicio"), "Ventas"),
+  NavItem('Ventas', LucideIcons.chartColumn, const VentasPage(), "Ventas"),
 ];
 
 List<NavItem> listAdmin = [
@@ -119,7 +120,7 @@ List<NavItem> listAdmin = [
   NavItem('Pedidos', LucideIcons.clipboardList, const PedidosPage(), "Pedidos"),
   NavItem('Productos', LucideIcons.carton, const ProductosPage(), "Productos"),
   NavItem('Categorías', LucideIcons.tags, const CategoriasPage(), "Categorías"),
-  NavItem('Ventas', LucideIcons.fileChartColumn, const Text("Ventas"), "Ventas"),
+  NavItem('Ventas', LucideIcons.fileChartColumn, const VentasPage(), "Ventas"),
   NavItem('Entradas', LucideIcons.packagePlus, const Text("Entradas"), "Entradas"),
   NavItem('Salidas', LucideIcons.packageMinus, const Text("Salidas"), "Salidas"),
   NavItem('Pagos pendientes', LucideIcons.wallet, const Text("Pagos"), "Pagos pendientes"),

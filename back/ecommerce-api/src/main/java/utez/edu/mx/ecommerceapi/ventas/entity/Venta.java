@@ -6,9 +6,9 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import utez.edu.mx.ecommerceapi.usuarios.entity.Usuario;
 import utez.edu.mx.ecommerceapi.shared.audit.AuditableEntity;
 import utez.edu.mx.ecommerceapi.pagos.entity.Pago;
+import utez.edu.mx.ecommerceapi.usuarios.entity.Usuario;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -27,8 +27,18 @@ public class Venta extends AuditableEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "pedido_id", nullable = false, unique = true)
+    @Column(name = "pedido_id", unique = true)
     private Long pedidoId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cliente_id")
+    private Usuario cliente;
+
+    @Column(name = "es_credito")
+    private Boolean credito = false;
+
+    @Column(name = "fecha_pago_esperada")
+    private java.time.LocalDate fechaPagoEsperada;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "usuario_id", nullable = false)
