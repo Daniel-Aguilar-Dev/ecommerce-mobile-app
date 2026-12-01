@@ -116,6 +116,8 @@ public class ProductoController {
 
 Los permisos se verifican en el API con la autoridad `ROLE_<rol>` obtenida del JWT; ocultar opciones de navegación en la app no sustituye esta validación. El botón **Authorize** de Swagger permite probar las rutas protegidas.
 
+La tabla `productos` debe tener la restricción `chk_stock_reservado` como `stock_reservado >= 0 AND stock_reservado <= stock_actual`. Si una base existente conserva la condición invertida, ejecuta primero `src/main/resources/db/manual/check-stock-reservado.sql`, revisa cualquier fila devuelta y solo después aplica `src/main/resources/db/manual/replace-chk-stock-reservado.sql`. `ddl-auto=update` no reemplaza de forma fiable una restricción `CHECK` con el mismo nombre.
+
 `DELETE /api/v1/productos/{id}` realiza una baja lógica: conserva el registro y lo marca `PROD_ELIMINADO`. Los listados, consultas por id/nombre/SKU, marcas y el catálogo público dejan de devolverlo. `PATCH /api/v1/productos/{id}` sigue alternando entre activo y descontinuado; no restaura productos eliminados. El nuevo estado se agrega al final de `ProductoEstadoEnum` para conservar los ordinales actuales de la columna existente.
 
 Para probar el ciclo actual desde Swagger:

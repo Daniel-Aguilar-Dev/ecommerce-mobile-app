@@ -7,7 +7,6 @@ import 'package:ecommerce_app/features/auth/domain/auth_repository.dart';
 import 'package:ecommerce_app/features/auth/domain/auth_session.dart';
 import 'package:ecommerce_app/features/auth/domain/auth_token_storage.dart';
 import 'package:ecommerce_app/features/auth/domain/auth_user.dart';
-import 'package:flutter/cupertino.dart';
 
 // Los nombres públicos de inyección son claros; los campos internos son privados.
 // ignore_for_file: prefer_initializing_formals
@@ -73,7 +72,7 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<AuthSession> renovarSesion() async {
     final refreshToken = await _tokenStorage.leerRefreshToken();
     if (refreshToken == null || refreshToken.isEmpty) {
-      throw const ApiException(
+      throw const ErrorAutenticacion(
         message: 'No hay refresh token guardado; inicia sesión nuevamente',
         statusCode: 401,
       );
@@ -83,7 +82,7 @@ class AuthRepositoryImpl implements AuthRepository {
       final respuesta = await _remoteDataSource.renovar(refreshToken);
       await _guardarTokens(respuesta);
       return _crearSesion(respuesta);
-    } on ApiException catch (error) {
+    } on ErrorAutenticacion catch (error) {
       // Si el refresh token venció o fue revocado, ya no hay sesión renovable.
       if (error.statusCode == 401) {
         await _tokenStorage.borrarTokens();
@@ -102,7 +101,6 @@ class AuthRepositoryImpl implements AuthRepository {
     } finally {
       // Limpia el dispositivo incluso si el servidor no está disponible.
       await _tokenStorage.borrarTokens();
-      debugPrint("[AUTH] Cerrando sesión");
     }
   }
 

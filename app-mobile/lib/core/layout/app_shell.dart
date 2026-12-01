@@ -1,4 +1,4 @@
-import 'package:ecommerce_app/features/categorias/presentation/categorias_page.dart';
+import 'package:ecommerce_app/features/carrito/presentation/carrito_page.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -7,10 +7,15 @@ import 'package:ecommerce_app/core/layout/layout_admin.dart';
 import 'package:ecommerce_app/core/layout/layout_cliente.dart';
 import 'package:ecommerce_app/core/layout/layout_empleado.dart';
 import 'package:ecommerce_app/features/auth/presentation/auth_view_model.dart';
+import 'package:ecommerce_app/core/theme/colors.dart';
 
 //Importar páginas aquí
 import 'package:ecommerce_app/features/auth/presentation/profile_page.dart';
 import 'package:ecommerce_app/features/carrito/presentation/main_menu.dart';
+import 'package:ecommerce_app/features/categorias/presentation/categorias_page.dart';
+import 'package:ecommerce_app/features/productos/presentation/productos_page.dart';
+import 'package:ecommerce_app/features/productos/presentation/escanear_producto_page_one.dart';
+import 'package:ecommerce_app/features/pedidos/presentation/pedidos_page.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -34,6 +39,7 @@ class _AppShellState extends State<AppShell>{
 
     final items = switch (role) {
       "EMPLEADO" => [for (final i in listEmpleado) NavigationDestination(icon: Icon(i.icon), label: i.label)],
+      "ADMINISTRADOR" => [for (final i in listAdmin) NavigationDestination(icon: Icon(i.icon), label: i.label)],
       _ => [for (final i in listCliente) NavigationDestination(icon: Icon(i.icon), label: i.label)],
     };
 
@@ -52,17 +58,20 @@ class _AppShellState extends State<AppShell>{
       _ => AppBarCliente(title: listCliente[index].title),
       },
       drawer: role == "ADMINISTRADOR" ? AdminDrawer(items: listAdmin, index: index, onSelect: (i) => setState(() => _index = i)) : null,
-      body: SafeArea(child:
-        IndexedStack(
+      body: SafeArea(
+        child: IndexedStack(
           index: index,
-          children: [for (final i in pages) i.page],
+          children: [
+            for (var n = 0; n < pages.length; n++)
+              (pages[n].soloActiva && n != index) ? const SizedBox.shrink() : pages[n].page,
+          ],
         ),
       ),
       bottomNavigationBar: role != "ADMINISTRADOR" ?
         DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: Color(0xFFE0E0E0), width: 1)),
+            border: Border(top: BorderSide(color: AppColors.border, width: 1)),
           ),
           child: NavigationBar(
             backgroundColor: Colors.white,
@@ -80,35 +89,36 @@ class _AppShellState extends State<AppShell>{
 }
 
 class NavItem {
-  const NavItem(this.label, this.icon, this.page, this.title);
+  const NavItem(this.label, this.icon, this.page, this.title, {this.soloActiva = false});
   final String label;
   final IconData icon;
   final Widget page;
   final String title;
+  final bool soloActiva; // no mantener viva en el IndexedStack
 }
 
 List<NavItem> listCliente = [
   NavItem('Inicio', LucideIcons.home, const MainMenu(), "¿Qué necesitas hoy?"),
-  NavItem('Pedidos', LucideIcons.package, const Text("Pedidos"), "Tus pedidos"),
-  NavItem('Carrito', LucideIcons.shoppingCart, const Text("Carrito"), "Tu carrito"),
+  NavItem('Pedidos', LucideIcons.package, const PedidosPage(), "Tus pedidos"),
+  NavItem('Carrito', LucideIcons.shoppingCart, const CarritoPage(), "Tu carrito"),
   NavItem('Pagos', LucideIcons.banknote, const Text("Pagos"), "Pagos pendientes"),
   NavItem('Cuenta', LucideIcons.user, const ProfileScreen(), "Cuenta"),
 ];
 
 List<NavItem> listEmpleado = [
   NavItem('Inicio', LucideIcons.home, const Text("Inicio"), "Inicio"),
-  NavItem('Pedidos', LucideIcons.clipboardList, const Text("Inicio"), "Pedidos"),
-  NavItem('Escanear', LucideIcons.scanBox, const Text("Inicio"), "Escanear producto"),
-  NavItem('Inventario', LucideIcons.packageOpen, const Text("Inicio"), "Inventario"),
+  NavItem('Pedidos', LucideIcons.clipboardList, const PedidosPage(), "Pedidos"),
+  NavItem('Escanear', LucideIcons.scanBox, EscanearProductoPageOne(), "Escanear producto", soloActiva: true),
+  NavItem('Inventario', LucideIcons.packageOpen, const ProductosPage(), "Inventario"),
   NavItem('Ventas', LucideIcons.chartColumn, const Text("Inicio"), "Ventas"),
 ];
 
 List<NavItem> listAdmin = [
   NavItem('Inicio', LucideIcons.layoutDashboard, const Text("Dashboard"), "Inicio"),
-  NavItem('Usuarios', LucideIcons.userRoundGroup, const Text("Usuarios"), "Gestión de usuarios"),
-  NavItem('Pedidos', LucideIcons.clipboardList, const Text("Pediods"), "Gestión de pedidos"),
-  NavItem('Productos', LucideIcons.carton, const Text("Productos wey"), "Gestión de productos"),
-  NavItem('Categorías', LucideIcons.tags, const CategoriasPage(), "Gestión de categorías"),
+  NavItem('Usuarios', LucideIcons.userRoundGroup, const Text("Usuarios"), "Usuarios"),
+  NavItem('Pedidos', LucideIcons.clipboardList, const PedidosPage(), "Pedidos"),
+  NavItem('Productos', LucideIcons.carton, const ProductosPage(), "Productos"),
+  NavItem('Categorías', LucideIcons.tags, const CategoriasPage(), "Categorías"),
   NavItem('Ventas', LucideIcons.fileChartColumn, const Text("Ventas"), "Ventas"),
   NavItem('Entradas', LucideIcons.packagePlus, const Text("Entradas"), "Entradas"),
   NavItem('Salidas', LucideIcons.packageMinus, const Text("Salidas"), "Salidas"),

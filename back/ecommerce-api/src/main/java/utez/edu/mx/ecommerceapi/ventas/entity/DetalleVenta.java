@@ -8,6 +8,8 @@ import lombok.Setter;
 import utez.edu.mx.ecommerceapi.productos.entity.Producto;
 import utez.edu.mx.ecommerceapi.shared.audit.AuditableEntity;
 
+import java.math.BigDecimal;
+
 @Getter
 @Setter
 @AllArgsConstructor
@@ -29,4 +31,10 @@ public class DetalleVenta extends AuditableEntity {
 
     @Column(nullable = false)
     private Integer cantidad;
+
+    @Column(name = "precio_unitario", nullable = false, precision = 12, scale = 2)
+    private BigDecimal precioUnitario;
+
+    @Column(name = "costo_unitario", nullable = false, precision = 12, scale = 4)
+    private BigDecimal costoUnitario;
 }
