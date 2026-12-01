@@ -9,7 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import utez.edu.mx.ecommerceapi.carrito.entity.Carrito;
+import utez.edu.mx.ecommerceapi.carrito.dto.ValidarCarritoRequest;
 
 import utez.edu.mx.ecommerceapi.productos.dto.CantidadRequest;
 import utez.edu.mx.ecommerceapi.productos.dto.ProductoDto;
@@ -106,7 +106,7 @@ public class ProductoController {
 
     @Operation(summary = "Valida que el carrito dado pueda ser confirmado en un pedido")
     @PostMapping("/public/validar/carrito")
-    public ResponseEntity<ApiResponse<List<StockLineaDto>>> validarStockCarrito(@RequestBody Carrito carrito) {
+    public ResponseEntity<ApiResponse<List<StockLineaDto>>> validarStockCarrito(@Valid @RequestBody ValidarCarritoRequest carrito) {
         ApiResponse<List<StockLineaDto>> response = productoService.validarStockCarrito(carrito);
         return ResponseEntity.ok(response);
     }

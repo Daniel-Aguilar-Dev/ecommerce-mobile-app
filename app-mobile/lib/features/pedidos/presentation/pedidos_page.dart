@@ -210,6 +210,7 @@ class _PedidosPageState extends State<PedidosPage> {
                       pedido: vm.pedidos[index],
                       esCliente: esCliente,
                       loading: vm.isLoading,
+                      onQrClosed: () => _cargar(context),
                       onAction: (action) async {
                         await action();
                         if (!context.mounted) return;
@@ -256,12 +257,14 @@ class _PedidoCard extends StatelessWidget {
     required this.pedido,
     required this.esCliente,
     required this.loading,
+    required this.onQrClosed,
     required this.onAction,
   });
 
   final PedidoPublic pedido;
   final bool esCliente;
   final bool loading;
+  final Future<void> Function() onQrClosed;
   final Future<void> Function(Future<void> Function()) onAction;
 
   @override
@@ -395,34 +398,55 @@ class _PedidoCard extends StatelessWidget {
     }
   }
 
-  Future<void> _mostrarQr(BuildContext context, String codigo) =>
-      showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text('Pedido ${pedido.textPedido} listo para recoger'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              QrImageView(
-                data: codigo,
-                version: QrVersions.auto,
-                size: 220,
-                semanticsLabel: 'Código QR del pedido ${pedido.textPedido}',
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Muestra este código al empleado al recoger tu pedido.',
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cerrar'),
+  Future<void> _mostrarQr(BuildContext context, String codigo) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        child: SizedBox(
+          width: 320,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Pedido ${pedido.textPedido} listo para recoger',
+                  style: Theme.of(dialogContext).textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                SizedBox.square(
+                  dimension: 220,
+                  child: QrImageView(
+                    data: codigo,
+                    version: QrVersions.auto,
+                    size: 220,
+                    backgroundColor: Colors.white,
+                    semanticsLabel:
+                        'Código QR del pedido ${pedido.textPedido}',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Muestra este código al empleado al recoger tu pedido.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('Cerrar'),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      );
+      ),
+    );
+    await onQrClosed();
+  }
 }
 
 class _PedidoEscaneadoDialog extends StatelessWidget {

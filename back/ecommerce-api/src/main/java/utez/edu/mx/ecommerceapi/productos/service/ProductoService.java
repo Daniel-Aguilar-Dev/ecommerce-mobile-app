@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.web.multipart.MultipartFile;
-import utez.edu.mx.ecommerceapi.carrito.entity.Carrito;
+import utez.edu.mx.ecommerceapi.carrito.dto.ValidarCarritoRequest;
 import utez.edu.mx.ecommerceapi.categorias.entity.Categoria;
 import utez.edu.mx.ecommerceapi.categorias.service.CategoriaService;
 import utez.edu.mx.ecommerceapi.productos.dto.ProductoDto;
@@ -374,7 +374,7 @@ public class ProductoService {
     }
 
     @Transactional(readOnly = true)
-    public ApiResponse<List<StockLineaDto>> validarStockCarrito(Carrito carrito) {
+    public ApiResponse<List<StockLineaDto>> validarStockCarrito(ValidarCarritoRequest carrito) {
         if (carrito == null)
             throw new BusinessException(ErrorCode.VALIDACION_FALLIDA, "No se pudo recibir tu carrito");
 
