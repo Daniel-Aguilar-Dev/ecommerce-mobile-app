@@ -79,6 +79,9 @@ class VentaViewModel extends ChangeNotifier {
         liquidar: liquidar,
       ));
 
+  Future<Venta?> anular({required int ventaId, required String motivo}) async =>
+      _operar(() => _ventaRepository.anular(ventaId: ventaId, motivo: motivo));
+
   Future<Venta?> _operar(Future<Venta> Function() action) async {
     _isLoading = true;
     _errorMessage = null;

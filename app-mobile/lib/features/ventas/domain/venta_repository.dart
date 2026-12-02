@@ -18,4 +18,5 @@ abstract interface class VentaRepository {
     required MetodoPago metodoPago,
     required bool liquidar,
   });
+  Future<Venta> anular({required int ventaId, required String motivo});
 }
