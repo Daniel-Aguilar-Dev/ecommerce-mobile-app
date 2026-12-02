@@ -14,6 +14,7 @@ import utez.edu.mx.ecommerceapi.shared.exception.ErrorCode;
 import utez.edu.mx.ecommerceapi.shared.exception.RecursoNoEncontradoException;
 import utez.edu.mx.ecommerceapi.shared.util.SecurityUtils;
 import utez.edu.mx.ecommerceapi.ventas.entity.Venta;
+import utez.edu.mx.ecommerceapi.ventas.entity.EstadoVentaEnum;
 
 @Service
 public class PagoPendienteService {
@@ -24,19 +25,19 @@ public class PagoPendienteService {
     @Transactional(readOnly = true)
     public List<PagoPendienteDto> pendientesPersonal(Long clienteId, LocalDate desde, LocalDate hasta) {
         validarRango(desde, hasta);
-        return mapear(pagos.buscarPendientes(clienteId, desde, hasta));
+        return mapear(pagos.buscarPendientes(EstadoVentaEnum.ACTIVA, clienteId, desde, hasta));
     }
 
     @Transactional(readOnly = true)
     public List<PagoPendienteDto> misPendientes(LocalDate desde, LocalDate hasta) {
         validarRango(desde, hasta);
-        return mapear(pagos.buscarPendientes(SecurityUtils.usuarioActualId(), desde, hasta));
+        return mapear(pagos.buscarPendientes(EstadoVentaEnum.ACTIVA, SecurityUtils.usuarioActualId(), desde, hasta));
     }
 
     @Transactional(readOnly = true)
     public PagoPendienteDto miPendiente(Long ventaId) {
         Long clienteId = SecurityUtils.usuarioActualId();
-        Venta venta = pagos.buscarPendientes(clienteId, null, null).stream()
+        Venta venta = pagos.buscarPendientes(EstadoVentaEnum.ACTIVA, clienteId, null, null).stream()
                 .filter(item -> item.getId().equals(ventaId))
                 .findFirst().orElseThrow(() -> new RecursoNoEncontradoException("Pago pendiente", ventaId));
         return mapear(venta);

@@ -34,6 +34,7 @@ import utez.edu.mx.ecommerceapi.ventas.dto.VentaRequest;
 import utez.edu.mx.ecommerceapi.ventas.dto.VentaResponse;
 import utez.edu.mx.ecommerceapi.ventas.entity.DetalleVenta;
 import utez.edu.mx.ecommerceapi.ventas.entity.Venta;
+import utez.edu.mx.ecommerceapi.ventas.entity.EstadoVentaEnum;
 import utez.edu.mx.ecommerceapi.ventas.repository.VentaRepository;
 
 @Service
@@ -169,6 +170,8 @@ public class VentaService implements VentaPedidoPort {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Venta", ventaId));
         if (!Boolean.TRUE.equals(venta.getCredito()))
             throw new BusinessException(ErrorCode.VALIDACION_FALLIDA, "Esta venta no tiene un saldo a crédito");
+        if (venta.getEstado() == EstadoVentaEnum.ANULADA)
+            throw new BusinessException(ErrorCode.VALIDACION_FALLIDA, "No se puede registrar un pago a una venta anulada");
 
         BigDecimal saldo = saldoPendiente(venta);
         if (saldo.compareTo(BigDecimal.ZERO) <= 0)
