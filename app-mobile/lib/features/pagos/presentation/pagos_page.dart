@@ -73,7 +73,7 @@ class _PagosViewState extends State<_PagosView> {
             return Card(child: ListTile(
               title: Text(widget.cliente ? 'Venta #${pago.ventaId}' : pago.cliente, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text('Venta ${DateFormat('dd/MM/yyyy').format(pago.fechaVenta)} · Vence ${pago.fechaPagoEsperada == null ? 'Sin fecha' : DateFormat('dd/MM/yyyy').format(pago.fechaPagoEsperada!)}\n'
-                  'Total $${pago.total.toStringAsFixed(2)} · Pagado $${pago.montoPagado.toStringAsFixed(2)} · Saldo $${pago.saldoPendiente.toStringAsFixed(2)}',
+                  'Total \$${pago.total.toStringAsFixed(2)} · Pagado \$${pago.montoPagado.toStringAsFixed(2)} · Saldo \$${pago.saldoPendiente.toStringAsFixed(2)}',
                   style: TextStyle(color: vencido ? Colors.red.shade700 : null)),
               isThreeLine: true, trailing: Icon(vencido ? Icons.warning_amber : Icons.chevron_right, color: vencido ? Colors.red : null),
               onTap: () => _detalle(pago),
@@ -83,15 +83,14 @@ class _PagosViewState extends State<_PagosView> {
   }
 
   Future<void> _detalle(PagoPendiente pago) async {
-    final vm = context.read<PagosViewModel>();
     await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
       title: Text(widget.cliente ? 'Detalle de venta #${pago.ventaId}' : pago.cliente),
       content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Total $${pago.total.toStringAsFixed(2)} · Pagado $${pago.montoPagado.toStringAsFixed(2)} · Saldo $${pago.saldoPendiente.toStringAsFixed(2)}'),
+        Text('Total \$${pago.total.toStringAsFixed(2)} · Pagado \$${pago.montoPagado.toStringAsFixed(2)} · Saldo \$${pago.saldoPendiente.toStringAsFixed(2)}'),
         const SizedBox(height: 16), const Text('Historial de pagos', style: TextStyle(fontWeight: FontWeight.bold)),
         if (pago.historial.isEmpty) const Text('Aún no hay abonos registrados.'),
         for (final abono in pago.historial) ListTile(contentPadding: EdgeInsets.zero,
-          title: Text('$${abono.monto.toStringAsFixed(2)} · ${_metodo(abono.metodo)}'),
+          title: Text('\$${abono.monto.toStringAsFixed(2)} · ${_metodo(abono.metodo)}'),
           subtitle: Text('${DateFormat('dd/MM/yyyy HH:mm').format(abono.fecha)}${abono.registradoPorId == null ? '' : ' · Usuario #${abono.registradoPorId}'}')),
       ]))),
       actions: [
@@ -111,7 +110,7 @@ class _PagosViewState extends State<_PagosView> {
     final ok = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
       title: Text('Abonar a venta #${pago.ventaId}'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: monto, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Monto', prefixText: '$ ')),
+        TextField(controller: monto, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Monto', prefixText: '\$ ')),
         DropdownButtonFormField<MetodoPago>(value: metodo, decoration: const InputDecoration(labelText: 'Método'),
           items: [for (final m in MetodoPago.values) DropdownMenuItem(value: m, child: Text(_metodo(m)))], onChanged: (v) { if (v != null) setDialogState(() => metodo = v); }),
         CheckboxListTile(value: liquidar, contentPadding: EdgeInsets.zero, title: const Text('Liquidar saldo completo'), onChanged: (v) => setDialogState(() => liquidar = v ?? false)),
