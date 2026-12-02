@@ -18,6 +18,11 @@ class VentaResponseDto {
       cliente: json['cliente'] as String?,
       credito: json['credito'] as bool? ?? false,
       fechaPagoEsperada: _toDate(json['fechaPagoEsperada']),
+      estado: json['estado'] == 'ANULADA'
+          ? EstadoVenta.anulada
+          : EstadoVenta.vigente,
+      motivoAnulacion: json['motivoAnulacion'] as String?,
+      fechaAnulacion: _toDate(json['fechaAnulacion']),
       total: _toDouble(json['total']),
       saldoPendiente: _toDouble(json['saldoPendiente']),
       utilidad: _toDouble(json['utilidad']),

@@ -618,6 +618,18 @@ class _HistorialVentasTab extends StatelessWidget {
                 Text('Total: \$${venta.total.toStringAsFixed(2)}'),
                 Text('Pagado: \$${venta.pagado.toStringAsFixed(2)}'),
                 Text('Saldo pendiente: \$${venta.saldoPendiente.toStringAsFixed(2)}'),
+                if (venta.estaAnulada) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Venta anulada${venta.fechaAnulacion == null ? '' : ' el ${DateFormat('dd/MM/yyyy · HH:mm').format(venta.fechaAnulacion!)}'}',
+                    style: TextStyle(
+                      color: Theme.of(dialogContext).colorScheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (venta.motivoAnulacion?.isNotEmpty == true)
+                    Text('Motivo: ${venta.motivoAnulacion}'),
+                ],
                 if (venta.credito && venta.fechaPagoEsperada != null)
                   Text('Fecha estimada de pago: ${DateFormat('dd/MM/yyyy').format(venta.fechaPagoEsperada!)}'),
                 const SizedBox(height: 12),
@@ -632,13 +644,22 @@ class _HistorialVentasTab extends StatelessWidget {
           ),
         ),
         actions: [
-          if (venta.credito && venta.saldoPendiente > 0)
+          if (!venta.estaAnulada && venta.credito && venta.saldoPendiente > 0)
             FilledButton.tonal(
               onPressed: () async {
                 Navigator.pop(dialogContext, true);
                 await _mostrarAbono(context, venta);
               },
               child: const Text('Registrar abono'),
+            ),
+          if (!venta.estaAnulada)
+            TextButton.icon(
+              onPressed: () async {
+                Navigator.pop(dialogContext, true);
+                await _mostrarAnulacion(context, venta);
+              },
+              icon: const Icon(Icons.cancel_outlined),
+              label: const Text('Anular venta'),
             ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -650,6 +671,81 @@ class _HistorialVentasTab extends StatelessWidget {
     if (debeActualizar == true && context.mounted) {
       await context.read<VentaViewModel>().cargar();
     }
+  }
+
+  Future<void> _mostrarAnulacion(BuildContext context, Venta venta) async {
+    final motivoController = TextEditingController();
+    final motivo = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Anular venta'),
+        content: SizedBox(
+          width: 340,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'La venta ${venta.id.toString().padLeft(5, '0')} se conservará en el historial y se repondrán sus existencias.',
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: motivoController,
+                maxLength: 300,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Motivo de anulación *',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Volver'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            onPressed: () {
+              final value = motivoController.text.trim();
+              if (value.isEmpty) {
+                AppToast.show(
+                  dialogContext,
+                  variant: ToastType.warning,
+                  title: 'Escribe el motivo de anulación',
+                );
+                return;
+              }
+              Navigator.pop(dialogContext, value);
+            },
+            child: const Text('Confirmar anulación'),
+          ),
+        ],
+      ),
+    );
+    motivoController.dispose();
+    if (motivo == null || !context.mounted) return;
+
+    final vm = context.read<VentaViewModel>();
+    final actualizada = await vm.anular(ventaId: venta.id, motivo: motivo);
+    if (!context.mounted) return;
+    if (actualizada == null) {
+      AppToast.show(
+        context,
+        variant: ToastType.error,
+        title: vm.errorMessage ?? 'No fue posible anular la venta',
+      );
+      return;
+    }
+    AppToast.show(
+      context,
+      variant: ToastType.success,
+      title: 'Venta anulada y existencias repuestas',
+    );
   }
 
   Future<void> _mostrarAbono(BuildContext context, Venta venta) async {
@@ -752,8 +848,23 @@ class _EstadoVentaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final liquidada = venta.saldoPendiente <= 0;
-    final label = !venta.credito ? 'Pagada' : liquidada ? 'Liquidada' : 'Pendiente';
+    if (venta.estaAnulada) {
+      final color = Theme.of(context).colorScheme.error;
+      return Chip(
+        visualDensity: VisualDensity.compact,
+        label: const Text('Anulada'),
+        avatar: Icon(Icons.cancel_outlined, size: 16, color: color),
+        side: BorderSide(color: color.withValues(alpha: .25)),
+        backgroundColor: color.withValues(alpha: .08),
+      );
+    }
+    final estado = venta.estadoPago;
+    final label = switch (estado) {
+      EstadoPagoVenta.pendiente => 'Pendiente',
+      EstadoPagoVenta.parcial => 'Parcial',
+      EstadoPagoVenta.pagada => 'Pagada',
+    };
+    final liquidada = estado == EstadoPagoVenta.pagada;
     final color = liquidada ? AppColors.primario.c400 : Colors.orange.shade800;
     return Chip(
       visualDensity: VisualDensity.compact,

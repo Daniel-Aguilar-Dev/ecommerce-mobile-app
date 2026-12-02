@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +18,7 @@ import utez.edu.mx.ecommerceapi.shared.response.ApiResponse;
 import utez.edu.mx.ecommerceapi.ventas.dto.VentaResponse;
 import utez.edu.mx.ecommerceapi.ventas.dto.VentaRequest;
 import utez.edu.mx.ecommerceapi.ventas.dto.AbonoRequest;
+import utez.edu.mx.ecommerceapi.ventas.dto.AnularVentaRequest;
 import utez.edu.mx.ecommerceapi.ventas.dto.ClienteVentaResponse;
 import utez.edu.mx.ecommerceapi.ventas.service.VentaService;
 
@@ -63,5 +65,14 @@ public class VentaController {
             @PathVariable Long id,
             @Valid @RequestBody AbonoRequest request) {
         return ResponseEntity.ok(ApiResponse.ok("Abono registrado", service.registrarAbono(id, request)));
+    }
+
+    @Operation(summary = "Anula una venta, conserva su historial y repone su inventario")
+    @PatchMapping("/{id}/anular")
+    public ResponseEntity<ApiResponse<VentaResponse>> anular(
+            @PathVariable Long id,
+            @Valid @RequestBody AnularVentaRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("Venta anulada y existencias repuestas",
+                service.anularVenta(id, request)));
     }
 }

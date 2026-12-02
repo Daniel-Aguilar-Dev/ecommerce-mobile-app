@@ -50,4 +50,8 @@ class VentaRepositoryImpl implements VentaRepository {
         liquidar: liquidar,
       ))
           .venta;
+
+  @override
+  Future<Venta> anular({required int ventaId, required String motivo}) async =>
+      (await _dataSource.anular(ventaId: ventaId, motivo: motivo)).venta;
 }

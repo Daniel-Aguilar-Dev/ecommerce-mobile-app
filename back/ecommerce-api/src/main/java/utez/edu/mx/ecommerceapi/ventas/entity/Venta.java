@@ -30,6 +30,17 @@ public class Venta extends AuditableEntity {
     @Column(name = "pedido_id", unique = true)
     private Long pedidoId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado", nullable = false, length = 20,
+            columnDefinition = "varchar(20) not null default 'VIGENTE'")
+    private EstadoVentaEnum estado = EstadoVentaEnum.VIGENTE;
+
+    @Column(name = "motivo_anulacion", length = 300)
+    private String motivoAnulacion;
+
+    @Column(name = "fecha_anulacion")
+    private LocalDateTime fechaAnulacion;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cliente_id")
     private Usuario cliente;

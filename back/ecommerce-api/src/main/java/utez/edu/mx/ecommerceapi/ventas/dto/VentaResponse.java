@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 import utez.edu.mx.ecommerceapi.pagos.entity.EstadoPagoEnum;
 import utez.edu.mx.ecommerceapi.pagos.entity.MetodoPagoEnum;
+import utez.edu.mx.ecommerceapi.ventas.entity.EstadoVentaEnum;
 
 public record VentaResponse(
         Long id,
@@ -19,6 +20,9 @@ public record VentaResponse(
         BigDecimal total,
         BigDecimal saldoPendiente,
         BigDecimal utilidad,
+        EstadoVentaEnum estado,
+        String motivoAnulacion,
+        LocalDateTime fechaAnulacion,
         List<DetalleResponse> detalles,
         List<PagoResponse> pagos) {
 

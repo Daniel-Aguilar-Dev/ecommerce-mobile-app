@@ -85,6 +85,18 @@ class VentaDataSource {
     return _parse(response);
   }
 
+  Future<VentaResponseDto> anular({
+    required int ventaId,
+    required String motivo,
+  }) async {
+    final response = await _apiClient.requestJson(
+      'PATCH',
+      '$_path/$ventaId/anular',
+      body: {'motivo': motivo},
+    );
+    return _parse(response);
+  }
+
   VentaResponseDto _parse(Map<String, dynamic> response) {
     _validar(response);
     final data = response['data'];

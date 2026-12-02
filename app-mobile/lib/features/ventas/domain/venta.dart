@@ -1,5 +1,8 @@
 import 'package:ecommerce_app/ventas/domain/metodo_pago.dart';
 
+enum EstadoPagoVenta { pendiente, parcial, pagada }
+enum EstadoVenta { vigente, anulada }
+
 class Venta {
   const Venta({
     required this.id,
@@ -15,6 +18,9 @@ class Venta {
     this.clienteId,
     this.cliente,
     this.fechaPagoEsperada,
+    this.estado = EstadoVenta.vigente,
+    this.motivoAnulacion,
+    this.fechaAnulacion,
   });
 
   final int id;
@@ -25,6 +31,9 @@ class Venta {
   final String? cliente;
   final bool credito;
   final DateTime? fechaPagoEsperada;
+  final EstadoVenta estado;
+  final String? motivoAnulacion;
+  final DateTime? fechaAnulacion;
   final double total;
   final double saldoPendiente;
   final double utilidad;
@@ -32,6 +41,14 @@ class Venta {
   final List<PagoVenta> pagos;
 
   double get pagado => total - saldoPendiente;
+
+  EstadoPagoVenta get estadoPago {
+    if (saldoPendiente <= 0) return EstadoPagoVenta.pagada;
+    if (pagado > 0) return EstadoPagoVenta.parcial;
+    return EstadoPagoVenta.pendiente;
+  }
+
+  bool get estaAnulada => estado == EstadoVenta.anulada;
 }
 
 class DetalleVenta {
