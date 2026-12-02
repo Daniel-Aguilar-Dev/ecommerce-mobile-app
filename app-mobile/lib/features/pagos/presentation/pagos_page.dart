@@ -106,7 +106,7 @@ class _PagosViewState extends State<_PagosView> {
   Future<void> _registrar(PagoPendiente pago) async {
     final monto = TextEditingController(text: pago.saldoPendiente.toStringAsFixed(2));
     var metodo = MetodoPago.M_EFECTIVO;
-    var liquidar = true;
+    var liquidar = false;
     final ok = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
       title: Text('Abonar a venta #${pago.ventaId}'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [

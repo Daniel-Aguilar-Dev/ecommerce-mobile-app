@@ -749,6 +749,7 @@ class _HistorialVentasTab extends StatelessWidget {
   }
 
   Future<void> _mostrarAbono(BuildContext context, Venta venta) async {
+    final vm = context.read<VentaViewModel>();
     final montoController = TextEditingController();
     var liquidar = false;
     var metodo = MetodoPago.M_EFECTIVO;
@@ -756,6 +757,7 @@ class _HistorialVentasTab extends StatelessWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
+          scrollable: true,
           title: const Text('Registrar abono a venta'),
           content: SizedBox(
             width: 340,
@@ -810,7 +812,6 @@ class _HistorialVentasTab extends StatelessWidget {
                   );
                   return;
                 }
-                final vm = dialogContext.read<VentaViewModel>();
                 final actualizada = await vm.registrarAbono(
                   ventaId: venta.id,
                   monto: monto,
@@ -836,7 +837,7 @@ class _HistorialVentasTab extends StatelessWidget {
     );
     montoController.dispose();
     if (registrado == true && context.mounted) {
-      await context.read<VentaViewModel>().cargar();
+      await vm.cargar();
     }
   }
 }
