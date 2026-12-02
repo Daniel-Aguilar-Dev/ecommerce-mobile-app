@@ -61,6 +61,7 @@ public class SalidaService {
         return new SalidaResponse(salida.getId(), detalle.getProducto().getId(), detalle.getProducto().getNombre(),
                 detalle.getCantidad(), salida.getMotivo(), salida.getObservaciones(), salida.getFecha(),
                 salida.getUsuario().getNombre() + " " + salida.getUsuario().getApellidos(),
-                salida.getVenta() == null ? null : salida.getVenta().getId());
+                salida.getVenta() == null ? null : salida.getVenta().getId(), salida.isRevertida(),
+                salida.getFechaReversion(), salida.getMotivoReversion(), salida.getRevertidaPorId());
     }
 }

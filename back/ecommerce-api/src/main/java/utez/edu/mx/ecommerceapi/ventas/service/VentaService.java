@@ -29,6 +29,7 @@ import utez.edu.mx.ecommerceapi.usuarios.entity.Usuario;
 import utez.edu.mx.ecommerceapi.usuarios.entity.RolEnum;
 import utez.edu.mx.ecommerceapi.usuarios.repository.UsuarioRepository;
 import utez.edu.mx.ecommerceapi.ventas.dto.AbonoRequest;
+import utez.edu.mx.ecommerceapi.ventas.dto.AnularVentaRequest;
 import utez.edu.mx.ecommerceapi.ventas.dto.ClienteVentaResponse;
 import utez.edu.mx.ecommerceapi.ventas.dto.VentaRequest;
 import utez.edu.mx.ecommerceapi.ventas.dto.VentaResponse;
@@ -191,6 +192,44 @@ public class VentaService implements VentaPedidoPort {
         return toResponse(ventas.saveAndFlush(venta));
     }
 
+    @Transactional
+    public VentaResponse anularVenta(Long ventaId, AnularVentaRequest request) {
+        Venta venta = ventas.buscarPorIdForUpdate(ventaId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Venta", ventaId));
+        if (venta.getEstado() == EstadoVentaEnum.ANULADA)
+            throw new BusinessException(ErrorCode.VENTA_YA_ANULADA, "La venta ya fue anulada");
+
+        Salida salida = salidas.buscarPorVentaForUpdate(ventaId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.VALIDACION_FALLIDA,
+                        "No se encontró la salida de inventario asociada; no se anuló la venta"));
+        if (salida.isRevertida())
+            throw new BusinessException(ErrorCode.VALIDACION_FALLIDA,
+                    "La salida de inventario ya fue revertida; no se anuló la venta");
+
+        for (DetalleSalida detalle : salida.getDetalles()) {
+            Producto producto = productosRepository.findByIdForUpdate(detalle.getProducto().getId())
+                    .orElseThrow(() -> new RecursoNoEncontradoException("Producto", detalle.getProducto().getId()));
+            try {
+                producto.setStockActual(Math.addExact(producto.getStockActual(), detalle.getCantidad()));
+            } catch (ArithmeticException exception) {
+                throw new BusinessException(ErrorCode.VALIDACION_FALLIDA,
+                        "No se pudo revertir el inventario por exceder el stock permitido");
+            }
+        }
+
+        LocalDateTime ahora = LocalDateTime.now();
+        Long usuarioId = SecurityUtils.usuarioActualId();
+        String motivo = request.motivo().trim();
+        salida.setRevertida(true);
+        salida.setFechaReversion(ahora);
+        salida.setMotivoReversion(motivo);
+        salida.setRevertidaPorId(usuarioId);
+        venta.setEstado(EstadoVentaEnum.ANULADA);
+        venta.setMotivoAnulacion(motivo);
+        venta.setFechaAnulacion(ahora);
+        return toResponse(ventas.saveAndFlush(venta));
+    }
+
     /** Se invoca dentro de la transacción de entrega del pedido: venta, pago y salida son atómicos. */
     @Override
     @Transactional
@@ -281,7 +320,7 @@ public class VentaService implements VentaPedidoPort {
                 venta.getCliente() == null ? null : venta.getCliente().getId(),
                 venta.getCliente() == null ? null : venta.getCliente().getNombre() + " " + venta.getCliente().getApellidos(),
                 Boolean.TRUE.equals(venta.getCredito()), venta.getFechaPagoEsperada(), venta.getTotal(), saldoPendiente(venta),
-                venta.getUtilidad(), detalles, pagos);
+                venta.getUtilidad(), venta.getEstado(), venta.getMotivoAnulacion(), venta.getFechaAnulacion(), detalles, pagos);
     }
 
     private BigDecimal saldoPendiente(Venta venta) {

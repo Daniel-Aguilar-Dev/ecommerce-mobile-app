@@ -28,6 +28,19 @@ public class Salida {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "venta_id", unique = true)
     private Venta venta;
+
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean revertida = false;
+
+    @Column(name = "fecha_reversion")
+    private LocalDateTime fechaReversion;
+
+    @Column(name = "motivo_reversion", length = 300)
+    private String motivoReversion;
+
+    @Column(name = "revertida_por_id")
+    private Long revertidaPorId;
+
     @OneToMany(mappedBy = "salida", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<DetalleSalida> detalles = new ArrayList<>();
 }
