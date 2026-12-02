@@ -26,10 +26,11 @@ class PagoPendiente {
 
 class AbonoPago {
   const AbonoPago({required this.id, required this.monto, required this.metodo,
-    required this.fecha, this.registradoPorId});
+    required this.fecha, this.registradoPorId, this.registradoPor});
   final int id;
   final double monto;
   final MetodoPago metodo;
   final DateTime fecha;
   final int? registradoPorId;
+  final String? registradoPor;
 }

@@ -40,6 +40,7 @@ class PagoPendienteDataSource {
         metodo: MetodoPago.fromJson(pago['metodo'] as String),
         fecha: DateTime.tryParse('${pago['fechaPago']}') ?? DateTime.now(),
         registradoPorId: pago['registradoPorId'] == null ? null : _int(pago['registradoPorId']),
+        registradoPor: pago['registradoPor'] as String?,
       );
     }).toList() : <AbonoPago>[];
     return PagoPendiente(

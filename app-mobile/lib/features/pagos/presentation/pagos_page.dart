@@ -91,7 +91,7 @@ class _PagosViewState extends State<_PagosView> {
         if (pago.historial.isEmpty) const Text('Aún no hay abonos registrados.'),
         for (final abono in pago.historial) ListTile(contentPadding: EdgeInsets.zero,
           title: Text('\$${abono.monto.toStringAsFixed(2)} · ${_metodo(abono.metodo)}'),
-          subtitle: Text('${DateFormat('dd/MM/yyyy HH:mm').format(abono.fecha)}${abono.registradoPorId == null ? '' : ' · Usuario #${abono.registradoPorId}'}')),
+          subtitle: Text('${DateFormat('dd/MM/yyyy HH:mm').format(abono.fecha)}${abono.registradoPor != null ? ' · ${abono.registradoPor}' : abono.registradoPorId == null ? '' : ' · Usuario #${abono.registradoPorId}'}')),
       ]))),
       actions: [
         if (!widget.cliente && pago.saldoPendiente > 0) TextButton(onPressed: () async {
