@@ -47,6 +47,7 @@ public class SalidaService {
         detalle.setSalida(salida);
         detalle.setProducto(producto);
         detalle.setCantidad(request.cantidad());
+        detalle.setCostoUnitario(producto.getCostoPromedio());
         salida.getDetalles().add(detalle);
         return map(salidas.saveAndFlush(salida));
     }

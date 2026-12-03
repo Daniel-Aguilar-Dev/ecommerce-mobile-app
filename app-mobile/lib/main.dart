@@ -26,6 +26,9 @@ import 'package:ecommerce_app/features/ventas/domain/venta_repository.dart';
 import 'package:ecommerce_app/features/pagos/data/pago_pendiente_data_source.dart';
 import 'package:ecommerce_app/features/pagos/data/pago_repository_impl.dart';
 import 'package:ecommerce_app/features/pagos/domain/pago_repository.dart';
+import 'package:ecommerce_app/features/reportes/data/dashboard_data_source.dart';
+import 'package:ecommerce_app/features/reportes/data/dashboard_repository_impl.dart';
+import 'package:ecommerce_app/features/reportes/domain/dashboard_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
@@ -99,6 +102,9 @@ Future<void> main() async {
   final pagoRepository = PagoRepositoryImpl(
     dataSource: PagoPendienteDataSource(apiClient: protectedApiClient),
   );
+  final dashboardRepository = DashboardRepositoryImpl(
+    source: DashboardDataSource(api: protectedApiClient),
+  );
   final carritoViewModel = CarritoViewModel(
     productoRepository: productoRepository,
     carritoDatasource: CarritoLocalDatasource(db: db),
@@ -126,6 +132,7 @@ Future<void> main() async {
         Provider<SalidaRepository>.value(value: salidaRepository),
         Provider<VentaRepository>.value(value: ventaRepository),
         Provider<PagoRepository>.value(value: pagoRepository),
+        Provider<DashboardRepository>.value(value: dashboardRepository),
         Provider<AuthenticatedApiClient>.value(value: protectedApiClient),
         ChangeNotifierProvider<AuthViewModel>.value(value: authViewModel),
         ChangeNotifierProvider<CarritoViewModel>.value(value: carritoViewModel),

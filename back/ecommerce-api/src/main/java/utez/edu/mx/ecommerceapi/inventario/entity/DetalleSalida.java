@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import utez.edu.mx.ecommerceapi.productos.entity.Producto;
+import java.math.BigDecimal;
 
 @Getter @Setter @NoArgsConstructor
 @Entity @Table(name = "detalle_salidas")
@@ -19,4 +20,7 @@ public class DetalleSalida {
     private Producto producto;
     @Column(nullable = false)
     private int cantidad;
+
+    @Column(name = "costo_unitario", precision = 12, scale = 4)
+    private BigDecimal costoUnitario;
 }
