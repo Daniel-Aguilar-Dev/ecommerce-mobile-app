@@ -53,4 +53,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     Optional<Producto> findByIdForUpdate(@Param("id") Long id);
 
     Long id(Long id);
+
+    @Query("select p from Producto p where p.estado = :estado and p.stockActual <= p.stockMinimo order by p.stockActual asc")
+    List<Producto> productosConStockBajo(@Param("estado") ProductoEstadoEnum estado);
 }
