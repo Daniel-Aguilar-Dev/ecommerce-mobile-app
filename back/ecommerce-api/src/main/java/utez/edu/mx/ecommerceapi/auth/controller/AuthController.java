@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import utez.edu.mx.ecommerceapi.auth.dto.LoginRequest;
@@ -16,6 +17,7 @@ import utez.edu.mx.ecommerceapi.auth.dto.LoginResponse;
 import utez.edu.mx.ecommerceapi.auth.dto.RefreshTokenRequest;
 import utez.edu.mx.ecommerceapi.auth.dto.RegistroRequest;
 import utez.edu.mx.ecommerceapi.auth.dto.RegistroResponse;
+import utez.edu.mx.ecommerceapi.auth.dto.CambioContrasenaRequest;
 import utez.edu.mx.ecommerceapi.auth.service.AuthService;
 import utez.edu.mx.ecommerceapi.shared.response.ApiResponse;
 
@@ -61,5 +63,12 @@ public class AuthController {
     ) {
         authService.cerrarSesion(solicitud);
         return ResponseEntity.ok(ApiResponse.ok("Sesión cerrada correctamente"));
+    }
+
+    @Operation(summary = "Cambia la contraseña del usuario autenticado")
+    @PutMapping("/contrasena")
+    public ResponseEntity<ApiResponse<Void>> cambiarContrasena(@Valid @RequestBody CambioContrasenaRequest request) {
+        authService.cambiarContrasena(request);
+        return ResponseEntity.ok(ApiResponse.ok("Contraseña actualizada correctamente"));
     }
 }

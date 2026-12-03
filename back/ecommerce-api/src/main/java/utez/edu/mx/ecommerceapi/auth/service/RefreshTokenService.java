@@ -99,6 +99,11 @@ public class RefreshTokenService {
                 .ifPresent(token -> token.revocar(Instant.now()));
     }
 
+    @Transactional
+    public void revocarSesionesUsuario(Long usuarioId) {
+        refreshTokenRepository.revocarSesionesUsuario(usuarioId, Instant.now());
+    }
+
     /** Consulta si un access JWT sigue perteneciendo a una sesión activa. */
     @Transactional(readOnly = true)
     public boolean sesionActiva(String sessionId) {
