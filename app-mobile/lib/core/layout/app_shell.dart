@@ -19,6 +19,7 @@ import 'package:ecommerce_app/features/pedidos/presentation/pedidos_page.dart';
 import 'package:ecommerce_app/features/ventas/presentation/ventas_page.dart';
 import 'package:ecommerce_app/features/pagos/presentation/pagos_page.dart';
 import 'package:ecommerce_app/features/reportes/presentation/dashboard_page.dart';
+import 'package:ecommerce_app/features/auth/presentation/usuarios_page.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -119,7 +120,7 @@ List<NavItem> listEmpleado = [
 
 List<NavItem> listAdmin = [
   NavItem('Dashboard', LucideIcons.layoutDashboard, const DashboardPage(), "Estadísticas y reportes"),
-  NavItem('Usuarios', LucideIcons.userRoundGroup, const Text("Usuarios"), "Usuarios"),
+  NavItem('Usuarios', LucideIcons.userRoundGroup, const UsuariosPage(), "Usuarios"),
   NavItem('Pedidos', LucideIcons.clipboardList, const PedidosPage(), "Pedidos"),
   NavItem('Productos', LucideIcons.carton, const ProductosPage(), "Productos"),
   NavItem('Categorías', LucideIcons.tags, const CategoriasPage(), "Categorías"),

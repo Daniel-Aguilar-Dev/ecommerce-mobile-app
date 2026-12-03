@@ -9,11 +9,13 @@ import utez.edu.mx.ecommerceapi.auth.dto.LoginResponse;
 import utez.edu.mx.ecommerceapi.auth.dto.RefreshTokenRequest;
 import utez.edu.mx.ecommerceapi.auth.dto.RegistroRequest;
 import utez.edu.mx.ecommerceapi.auth.dto.RegistroResponse;
+import utez.edu.mx.ecommerceapi.auth.dto.CambioContrasenaRequest;
 import utez.edu.mx.ecommerceapi.auth.security.JwtService;
 import utez.edu.mx.ecommerceapi.shared.exception.BusinessException;
 import utez.edu.mx.ecommerceapi.shared.exception.ErrorCode;
 import utez.edu.mx.ecommerceapi.shared.exception.RecursoNoEncontradoException;
 import utez.edu.mx.ecommerceapi.shared.util.UsuarioAutenticado;
+import utez.edu.mx.ecommerceapi.shared.util.SecurityUtils;
 import utez.edu.mx.ecommerceapi.usuarios.entity.Rol;
 import utez.edu.mx.ecommerceapi.usuarios.entity.RolEnum;
 import utez.edu.mx.ecommerceapi.usuarios.entity.Usuario;
@@ -124,6 +126,20 @@ public class AuthService {
     @Transactional
     public void cerrarSesion(RefreshTokenRequest solicitud) {
         refreshTokenService.revocar(solicitud.refreshToken());
+    }
+
+    @Transactional
+    public void cambiarContrasena(CambioContrasenaRequest request) {
+        Long id = SecurityUtils.usuarioActualId();
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", id));
+        if (!usuario.isStatus())
+            throw new BusinessException(ErrorCode.USUARIO_DESACTIVADO, "El usuario está desactivado");
+        if (!passwordEncoder.matches(request.contrasenaActual(), usuario.getContrasena()))
+            throw new BusinessException(ErrorCode.CREDENCIALES_INVALIDAS, "La contraseña actual no es correcta");
+        if (passwordEncoder.matches(request.contrasenaNueva(), usuario.getContrasena()))
+            throw new BusinessException(ErrorCode.VALIDACION_FALLIDA, "La contraseña nueva debe ser diferente");
+        usuario.setContrasena(passwordEncoder.encode(request.contrasenaNueva()));
     }
 
     private LoginResponse crearRespuestaTokens(
