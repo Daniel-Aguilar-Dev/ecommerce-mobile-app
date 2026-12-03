@@ -49,21 +49,101 @@ class _UsuariosViewState extends State<_UsuariosView> {
   }
 
   Future<void> _crear(BuildContext context) async {
-    final nombre = TextEditingController(), apellidos = TextEditingController(), correo = TextEditingController(), telefono = TextEditingController(), password = TextEditingController();
-    var rol = 'EMPLEADO';
-    final form = GlobalKey<FormState>();
     final vm = context.read<UsuariosViewModel>();
-    final body = await showDialog<Map<String, Object?>>(context: context, builder: (dialog) => StatefulBuilder(builder: (dialog, setState) => AlertDialog(
-      title: const Text('Crear usuario interno'),
-      content: SizedBox(width: 400, child: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        for (final row in [(nombre, 'Nombre'), (apellidos, 'Apellidos'), (correo, 'Correo'), (telefono, 'Teléfono'), (password, 'Contraseña (mínimo 8)')]) Padding(padding: const EdgeInsets.only(bottom: 8), child: TextFormField(controller: row.$1, decoration: InputDecoration(labelText: row.$2), obscureText: row.$1 == password, validator: (v) => v == null || v.trim().isEmpty ? 'Campo obligatorio' : null)),
-        DropdownButtonFormField<String>(initialValue: rol, decoration: const InputDecoration(labelText: 'Rol'), items: const [DropdownMenuItem(value: 'EMPLEADO', child: Text('Empleado')), DropdownMenuItem(value: 'ADMINISTRADOR', child: Text('Administrador'))], onChanged: (v) => setState(() => rol = v ?? rol)),
-      ])))),
-      actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancelar')), FilledButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(dialog, {'nombre': nombre.text.trim(), 'apellidos': apellidos.text.trim(), 'correo': correo.text.trim(), 'telefono': telefono.text.trim(), 'contrasena': password.text, 'rol': rol}); }, child: const Text('Crear'))],
-    )));
-    nombre.dispose(); apellidos.dispose(); correo.dispose(); telefono.dispose(); password.dispose();
+    final body = await showDialog<Map<String, Object?>>(
+      context: context,
+      builder: (_) => const _CrearUsuarioDialog(),
+    );
     if (body == null || !context.mounted) return;
     final ok = await vm.crear(body);
     if (!ok && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(vm.error ?? 'No fue posible crear el usuario')));
   }
+}
+
+class _CrearUsuarioDialog extends StatefulWidget {
+  const _CrearUsuarioDialog();
+
+  @override
+  State<_CrearUsuarioDialog> createState() => _CrearUsuarioDialogState();
+}
+
+class _CrearUsuarioDialogState extends State<_CrearUsuarioDialog> {
+  final _form = GlobalKey<FormState>();
+  final _nombre = TextEditingController();
+  final _apellidos = TextEditingController();
+  final _correo = TextEditingController();
+  final _telefono = TextEditingController();
+  final _password = TextEditingController();
+  String _rol = 'EMPLEADO';
+
+  @override
+  void dispose() {
+    _nombre.dispose();
+    _apellidos.dispose();
+    _correo.dispose();
+    _telefono.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Crear usuario interno'),
+        content: SizedBox(
+          width: 400,
+          child: Form(
+            key: _form,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                _campo(_nombre, 'Nombre'),
+                _campo(_apellidos, 'Apellidos'),
+                _campo(_correo, 'Correo'),
+                _campo(_telefono, 'Teléfono'),
+                _campo(_password, 'Contraseña (mínimo 8)', secreto: true),
+                DropdownButtonFormField<String>(
+                  initialValue: _rol,
+                  decoration: const InputDecoration(labelText: 'Rol'),
+                  items: const [
+                    DropdownMenuItem(value: 'EMPLEADO', child: Text('Empleado')),
+                    DropdownMenuItem(value: 'ADMINISTRADOR', child: Text('Administrador')),
+                  ],
+                  onChanged: (value) => setState(() => _rol = value ?? _rol),
+                ),
+              ]),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          FilledButton(
+            onPressed: () {
+              if (!_form.currentState!.validate()) return;
+              Navigator.pop(context, <String, Object?>{
+                'nombre': _nombre.text.trim(),
+                'apellidos': _apellidos.text.trim(),
+                'correo': _correo.text.trim(),
+                'telefono': _telefono.text.trim(),
+                'contrasena': _password.text,
+                'rol': _rol,
+              });
+            },
+            child: const Text('Crear'),
+          ),
+        ],
+      );
+
+  Widget _campo(TextEditingController controller, String label, {bool secreto = false}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: TextFormField(
+          controller: controller,
+          obscureText: secreto,
+          decoration: InputDecoration(labelText: label),
+          validator: (value) => value == null || value.trim().isEmpty
+              ? 'Campo obligatorio'
+              : secreto && value.length < 8
+                  ? 'Usa al menos 8 caracteres'
+                  : null,
+        ),
+      );
 }
