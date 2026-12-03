@@ -35,17 +35,10 @@ class ProfileScreen extends StatefulWidget {
 //Este es para el cliente, es lo mismo pero sin el appbar
 class _ProfileScreenState extends State<ProfileScreen>{
   Future<void> _cambiarContrasena() async {
-    final actual = TextEditingController(), nueva = TextEditingController();
-    final form = GlobalKey<FormState>();
-    final datos = await showDialog<List<String>>(context: context, builder: (dialog) => AlertDialog(
-      title: const Text('Cambiar contraseña'),
-      content: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextFormField(controller: actual, obscureText: true, decoration: const InputDecoration(labelText: 'Contraseña actual'), validator: (v) => v == null || v.isEmpty ? 'Requerida' : null),
-        TextFormField(controller: nueva, obscureText: true, decoration: const InputDecoration(labelText: 'Nueva contraseña'), validator: (v) => v == null || v.length < 8 ? 'Usa al menos 8 caracteres' : null),
-      ])),
-      actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancelar')), FilledButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(dialog, [actual.text, nueva.text]); }, child: const Text('Guardar'))],
-    ));
-    actual.dispose(); nueva.dispose();
+    final datos = await showDialog<List<String>>(
+      context: context,
+      builder: (_) => const _CambioContrasenaDialog(),
+    );
     if (datos == null || !mounted) return;
     try {
       final result = await context.read<AuthenticatedApiClient>().requestJson('PUT', '/api/v1/auth/contrasena', body: {'contrasenaActual': datos[0], 'contrasenaNueva': datos[1]});
@@ -86,4 +79,40 @@ class _ProfileScreenState extends State<ProfileScreen>{
       )
     );
   }
+}
+
+class _CambioContrasenaDialog extends StatefulWidget {
+  const _CambioContrasenaDialog();
+
+  @override
+  State<_CambioContrasenaDialog> createState() => _CambioContrasenaDialogState();
+}
+
+class _CambioContrasenaDialogState extends State<_CambioContrasenaDialog> {
+  final _form = GlobalKey<FormState>();
+  final _actual = TextEditingController();
+  final _nueva = TextEditingController();
+
+  @override
+  void dispose() {
+    _actual.dispose();
+    _nueva.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Cambiar contraseña'),
+        content: Form(
+          key: _form,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(controller: _actual, obscureText: true, decoration: const InputDecoration(labelText: 'Contraseña actual'), validator: (value) => value == null || value.isEmpty ? 'Requerida' : null),
+            TextFormField(controller: _nueva, obscureText: true, decoration: const InputDecoration(labelText: 'Nueva contraseña'), validator: (value) => value == null || value.length < 8 ? 'Usa al menos 8 caracteres' : null),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          FilledButton(onPressed: () { if (_form.currentState!.validate()) Navigator.pop(context, [_actual.text, _nueva.text]); }, child: const Text('Guardar')),
+        ],
+      );
 }
