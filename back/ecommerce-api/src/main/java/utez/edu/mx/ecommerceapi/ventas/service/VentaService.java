@@ -128,6 +128,7 @@ public class VentaService implements VentaPedidoPort {
             detalleSalida.setSalida(salida);
             detalleSalida.setProducto(producto);
             detalleSalida.setCantidad(cantidad);
+            detalleSalida.setCostoUnitario(producto.getCostoPromedio());
             salida.getDetalles().add(detalleSalida);
         }
 
@@ -273,6 +274,7 @@ public class VentaService implements VentaPedidoPort {
             detalleSalida.setSalida(salida);
             detalleSalida.setProducto(producto);
             detalleSalida.setCantidad(linea.cantidad());
+            detalleSalida.setCostoUnitario(linea.costoPromedio());
             salida.getDetalles().add(detalleSalida);
         }
 
