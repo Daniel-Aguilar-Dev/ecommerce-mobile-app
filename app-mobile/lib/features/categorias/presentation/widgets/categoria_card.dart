@@ -22,28 +22,49 @@ class CategoriaCard extends StatelessWidget {
       elevation: 1,
       child: ListTile(
         contentPadding: const EdgeInsets.only(left: 16, right: 4),
-        title: Text(categoria.nombre,
-            style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.texto.c900)),
-        subtitle: Text(categoria.descripcion,
-            style: const TextStyle(color: Color(0xFFA9A9A9))),
-        trailing: mostrarAcciones ? Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: .start,
-          mainAxisAlignment: .end,
-          children: [
-            IconButton(
-              onPressed:() => onPressButton(categoria),
-              icon: Icon(LucideIcons.ellipsisVertical),
-              padding: const EdgeInsets.all(4),
-              style: IconButton.styleFrom(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-            ),
-          ],
-        ) : null,
+        title: Text(
+          categoria.nombre,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: AppColors.texto.c900,
+          ),
+        ),
+        subtitle: Text(
+          categoria.descripcion,
+          style: const TextStyle(color: Color(0xFFA9A9A9)),
+        ),
+        trailing: mostrarAcciones
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: .start,
+                mainAxisAlignment: .end,
+                children: [
+                  IconButton(
+                    onPressed: () => onPressButton(categoria),
+                    icon: Icon(LucideIcons.ellipsisVertical),
+                    padding: const EdgeInsets.all(4),
+                    style: IconButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : null,
       ),
     );
   }
 
-  CategoriaCard.placeholder({Key? key}) : this(key: key,categoria: Categoria(id: 0, nombre: "placeholder", descripcion: "placeholder de producto", tieneProductos: false), onPressButton: (Categoria c) {});
+  CategoriaCard.placeholder({Key? key})
+    : this(
+        key: key,
+        categoria: Categoria(
+          id: 0,
+          nombre: "placeholder",
+          descripcion: "placeholder de producto",
+          tieneProductos: false,
+        ),
+        onPressButton: (Categoria c) {},
+      );
 }

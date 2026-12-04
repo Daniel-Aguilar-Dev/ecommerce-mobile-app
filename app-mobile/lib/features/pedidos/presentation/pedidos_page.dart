@@ -359,7 +359,10 @@ class _PedidoCard extends StatelessWidget {
               Text('Motivo: ${pedido.motivoRechazo}'),
             if (pedido.historialEstados.isNotEmpty) ...[
               const SizedBox(height: 8),
-              const Text('Historial de estados', style: TextStyle(fontWeight: FontWeight.w600)),
+              const Text(
+                'Historial de estados',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
               for (final cambio in pedido.historialEstados)
                 Text(
                   '${cambio.fecha == null ? '' : DateFormat('dd/MM/yy HH:mm').format(cambio.fecha!)} · ${cambio.estado.replaceFirst('PED_', '')}'
@@ -434,8 +437,7 @@ class _PedidoCard extends StatelessWidget {
                     version: QrVersions.auto,
                     size: 220,
                     backgroundColor: Colors.white,
-                    semanticsLabel:
-                        'Código QR del pedido ${pedido.textPedido}',
+                    semanticsLabel: 'Código QR del pedido ${pedido.textPedido}',
                   ),
                 ),
                 const SizedBox(height: 12),

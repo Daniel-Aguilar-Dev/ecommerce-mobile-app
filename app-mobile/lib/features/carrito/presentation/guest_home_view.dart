@@ -15,31 +15,37 @@ class _GuestHomeViewState extends State<GuestHomeView> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: Text(_index == 0 ? 'Catálogo' : 'Tu carrito'),
-          actions: [
-            TextButton.icon(
-              onPressed: () => Navigator.of(context).push<bool>(
-                MaterialPageRoute(
-                  builder: (_) => const LoginView(returnOnSuccess: true),
-                ),
-              ),
-              icon: const Icon(Icons.login),
-              label: const Text('Iniciar sesión'),
+    appBar: AppBar(
+      title: Text(_index == 0 ? 'Catálogo' : 'Tu carrito'),
+      actions: [
+        TextButton.icon(
+          onPressed: () => Navigator.of(context).push<bool>(
+            MaterialPageRoute(
+              builder: (_) => const LoginView(returnOnSuccess: true),
             ),
-          ],
+          ),
+          icon: const Icon(Icons.login),
+          label: const Text('Iniciar sesión'),
         ),
-        body: IndexedStack(
-          index: _index,
-          children: const [MainMenu(), CarritoPage(guest: true)],
+      ],
+    ),
+    body: IndexedStack(
+      index: _index,
+      children: const [MainMenu(), CarritoPage(guest: true)],
+    ),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: _index,
+      onDestinationSelected: (index) => setState(() => _index = index),
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.storefront_outlined),
+          label: 'Catálogo',
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (index) => setState(() => _index = index),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.storefront_outlined), label: 'Catálogo'),
-            NavigationDestination(icon: Icon(Icons.shopping_cart_outlined), label: 'Carrito'),
-          ],
+        NavigationDestination(
+          icon: Icon(Icons.shopping_cart_outlined),
+          label: 'Carrito',
         ),
-      );
+      ],
+    ),
+  );
 }

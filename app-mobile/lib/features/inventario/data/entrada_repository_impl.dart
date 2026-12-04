@@ -31,8 +31,9 @@ class EntradaRepositoryImpl implements EntradaRepository {
     int productoId, {
     DateTime? desde,
     DateTime? hasta,
-  }) async =>
-      (await _dataSource.historialProducto(productoId, desde: desde, hasta: hasta))
-          .map((EntradaDto entrada) => entrada.toDomain())
-          .toList();
+  }) async => (await _dataSource.historialProducto(
+    productoId,
+    desde: desde,
+    hasta: hasta,
+  )).map((EntradaDto entrada) => entrada.toDomain()).toList();
 }

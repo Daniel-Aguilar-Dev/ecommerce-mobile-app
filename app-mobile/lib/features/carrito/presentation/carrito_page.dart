@@ -31,7 +31,9 @@ class _CarritoPageState extends State<CarritoPage> {
     if (carritoVm.isLoading || pedidoVm.isLoading) return;
     if (widget.guest) {
       await Navigator.of(context).push<bool>(
-        MaterialPageRoute(builder: (_) => const LoginView(returnOnSuccess: true)),
+        MaterialPageRoute(
+          builder: (_) => const LoginView(returnOnSuccess: true),
+        ),
       );
       return;
     }
@@ -230,7 +232,11 @@ class _CarritoPageState extends State<CarritoPage> {
                                   color: Colors.white,
                                 ),
                               )
-                            : Text(widget.guest ? "Iniciar sesión para confirmar" : "Confirmar"),
+                            : Text(
+                                widget.guest
+                                    ? "Iniciar sesión para confirmar"
+                                    : "Confirmar",
+                              ),
                       ),
                     ],
                   ),

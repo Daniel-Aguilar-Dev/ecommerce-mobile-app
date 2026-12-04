@@ -18,18 +18,21 @@ class EntradaDataSource {
     required String proveedor,
     required DateTime fecha,
   }) async {
-    final json = await _apiClient.postJson(_path, body: {
-      'fechaEntrada': fecha.toIso8601String(),
-      'proveedor': proveedor,
-      'detalles': [
-        {
-          'productoId': productoId,
-          'cantidad': cantidad,
-          'precioUnitario': precioCompra,
-          'precioVenta': precioVenta,
-        },
-      ],
-    });
+    final json = await _apiClient.postJson(
+      _path,
+      body: {
+        'fechaEntrada': fecha.toIso8601String(),
+        'proveedor': proveedor,
+        'detalles': [
+          {
+            'productoId': productoId,
+            'cantidad': cantidad,
+            'precioUnitario': precioCompra,
+            'precioVenta': precioVenta,
+          },
+        ],
+      },
+    );
     return _data(json, 'No fue posible registrar la entrada');
   }
 
@@ -43,9 +46,13 @@ class EntradaDataSource {
       if (desde != null) 'fechaInicio': _fechaHora(desde, inicio: true),
       if (hasta != null) 'fechaFin': _fechaHora(hasta, inicio: false),
     };
-    final json = await _apiClient.getJson('$_path?${Uri(queryParameters: query).query}');
+    final json = await _apiClient.getJson(
+      '$_path?${Uri(queryParameters: query).query}',
+    );
     if (json['success'] != true || json['data'] is! List) {
-      throw RespuestaInvalida(message: _message(json, 'No fue posible consultar el historial'));
+      throw RespuestaInvalida(
+        message: _message(json, 'No fue posible consultar el historial'),
+      );
     }
     return (json['data'] as List)
         .map((item) => EntradaDto.fromJson(item as Map<String, dynamic>))

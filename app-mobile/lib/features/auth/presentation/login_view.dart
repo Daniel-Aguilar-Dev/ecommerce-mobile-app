@@ -34,7 +34,9 @@ class _LoginViewState extends State<LoginView> {
       correo: _emailController.text,
       contrasena: _passwordController.text,
     );
-    if (widget.returnOnSuccess && mounted && viewModel.status == AuthStatus.authenticated) {
+    if (widget.returnOnSuccess &&
+        mounted &&
+        viewModel.status == AuthStatus.authenticated) {
       Navigator.of(context).pop(true);
     }
   }
