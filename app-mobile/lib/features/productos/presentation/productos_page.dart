@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:ecommerce_app/core/layout/status_view.dart';
 import 'package:ecommerce_app/core/ui/custom_form_field.dart';
-import 'package:ecommerce_app/features/auth/presentation/auth_view_model.dart';
 import 'package:ecommerce_app/core/ui/bottom_sheet_container.dart';
 import 'package:ecommerce_app/core/ui/pressable_item.dart';
 import 'package:ecommerce_app/core/theme/colors.dart';
 import 'package:ecommerce_app/features/auth/domain/role_enum.dart';
+import 'package:ecommerce_app/features/auth/presentation/auth_view_model.dart';
 import 'package:ecommerce_app/features/categorias/domain/categoria.dart';
 import 'package:ecommerce_app/features/categorias/domain/categoria_repository.dart';
 import 'package:ecommerce_app/features/inventario/presentation/historial_entradas_producto.dart';
@@ -51,7 +51,6 @@ class _ProductosView extends StatefulWidget {
 }
 
 class _ProductosViewState extends State<_ProductosView> {
-  late final role = context.read<AuthViewModel>().session?.usuario.rol;
   final _searchController = TextEditingController();
   int _categoria = 0;
   Timer? _debounce;
@@ -166,9 +165,8 @@ class _ProductosViewState extends State<_ProductosView> {
   Widget build(BuildContext context) {
     final vm = context.watch<ProductoViewModel>();
     final categorias = context.read<CategoriaRepository>();
-
-    final rol = context.read<AuthViewModel>().session?.usuario.rol;
-    final esAdmin = rol == RoleEnum.ADMINISTRADOR.name;
+    final esAdmin = context.read<AuthViewModel>().session?.usuario.rol ==
+        RoleEnum.ADMINISTRADOR.name;
 
     Widget pictureOptions(Producto prod, BuildContext sheetContext) {
       return BottomSheetContainer(
@@ -177,23 +175,25 @@ class _ProductosViewState extends State<_ProductosView> {
           const SizedBox(height: 4),
           Text("En stock: ${prod.stockActual}", style: Theme.of(sheetContext).textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w600, color: prod.stockActual <= prod.stockMinimo ? AppColors.error.main : AppColors.info.main)),
           const SizedBox(height: 8),
-          PressableItem(
-            icon: LucideIcons.edit,
-            text: "Modificar",
-            onPress: () => _editProductoPage(prod, vm, sheetContext),
-          ),
-          PressableItem(
-            icon: LucideIcons.vault,
-            text: prod.estado.name == ProductoEstado.PROD_ACTIVO.name
-                ? 'Descontinuar'
-                : 'Reanudar',
-            onPress: () => _changeStatusProductoModal(prod, vm, sheetContext),
-          ),
-          PressableItem(
-            icon: LucideIcons.trash,
-            text: "Eliminar",
-            onPress: () => _deleteProductoModal(prod, vm, sheetContext),
-          ),
+          if (esAdmin) ...[
+            PressableItem(
+              icon: LucideIcons.edit,
+              text: "Modificar",
+              onPress: () => _editProductoPage(prod, vm, sheetContext),
+            ),
+            PressableItem(
+              icon: LucideIcons.vault,
+              text: prod.estado.name == ProductoEstado.PROD_ACTIVO.name
+                  ? 'Descontinuar'
+                  : 'Reanudar',
+              onPress: () => _changeStatusProductoModal(prod, vm, sheetContext),
+            ),
+            PressableItem(
+              icon: LucideIcons.trash,
+              text: "Eliminar",
+              onPress: () => _deleteProductoModal(prod, vm, sheetContext),
+            ),
+          ],
           PressableItem(
             icon: LucideIcons.packagePlus,
             text: "Reabastecer",
@@ -218,7 +218,7 @@ class _ProductosViewState extends State<_ProductosView> {
               if (salidaRegistrada == true && mounted) await vm.cargar(true);
             },
           ),
-          if(esAdmin) PressableItem(
+          PressableItem(
             icon: LucideIcons.bookBookmark,
             text: "Movimientos",
             onPress: () {
@@ -414,7 +414,7 @@ class _ProductosViewState extends State<_ProductosView> {
           child:  vm.isFetching ? loadingPlaceholder : (vm.productos.isEmpty && _searchController.text == "" && vm.productoParams.isEmpty) ? emptyList : list,
         ),
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: esAdmin ? FloatingActionButton(
         heroTag: null,
         backgroundColor: AppColors.primario.c400,
         onPressed: () async {
@@ -428,7 +428,7 @@ class _ProductosViewState extends State<_ProductosView> {
         },
         elevation: 1,
         child: Icon(LucideIcons600.plus, color: Colors.white),
-      ),
+      ) : null,
     );
   }
 }

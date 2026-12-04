@@ -28,7 +28,8 @@ import utez.edu.mx.ecommerceapi.ventas.repository.VentaRepository;
 public class DashboardService {
     private static final List<MotivoSalidaEnum> MOTIVOS_MERMA = List.of(
             MotivoSalidaEnum.DANADO, MotivoSalidaEnum.VENCIDO,
-            MotivoSalidaEnum.ROBO_EXTRAVIO, MotivoSalidaEnum.ERROR_DE_CONTEO);
+            MotivoSalidaEnum.ROBO_EXTRAVIO, MotivoSalidaEnum.ERROR_DE_CONTEO,
+            MotivoSalidaEnum.USO_INTERNO);
 
     private final VentaRepository ventas;
     private final EntradaRepository entradas;

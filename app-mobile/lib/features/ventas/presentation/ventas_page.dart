@@ -1,6 +1,8 @@
 import 'package:ecommerce_app/core/theme/colors.dart';
 import 'package:ecommerce_app/core/ui/app_toast.dart';
+import 'package:ecommerce_app/core/utils/scanner_codigo_barras.dart';
 import 'package:ecommerce_app/features/productos/domain/producto.dart';
+import 'package:ecommerce_app/features/productos/domain/producto_repository.dart';
 import 'package:ecommerce_app/features/auth/presentation/auth_view_model.dart';
 import 'package:ecommerce_app/features/ventas/domain/venta.dart';
 import 'package:ecommerce_app/features/ventas/presentation/venta_view_model.dart';
@@ -100,7 +102,6 @@ class _RegistroVentaTab extends StatefulWidget {
 class _RegistroVentaTabState extends State<_RegistroVentaTab>
     with SingleTickerProviderStateMixin {
   late final TabController _steps = TabController(length: 2, vsync: this);
-  final _searchController = TextEditingController();
   final _montoInicialController = TextEditingController();
   final Map<int, _LineaCarrito> _carrito = {};
   MetodoPago _metodoPago = MetodoPago.M_EFECTIVO;
@@ -112,7 +113,6 @@ class _RegistroVentaTabState extends State<_RegistroVentaTab>
   @override
   void dispose() {
     _steps.dispose();
-    _searchController.dispose();
     _montoInicialController.dispose();
     super.dispose();
   }
@@ -122,7 +122,11 @@ class _RegistroVentaTabState extends State<_RegistroVentaTab>
         (total, linea) => total + linea.producto.precioVenta * linea.cantidad,
       );
 
-  void _agregar(Producto producto) {
+  bool _agregar(Producto producto) {
+    if (producto.estado.name != 'PROD_ACTIVO') {
+      _mensaje('El producto está descontinuado');
+      return false;
+    }
     final disponible = producto.stockActual - producto.stockReservado;
     final actual = _carrito[producto.id]?.cantidad ?? 0;
     if (actual >= disponible) {
@@ -131,11 +135,36 @@ class _RegistroVentaTabState extends State<_RegistroVentaTab>
         variant: ToastType.warning,
         title: 'No hay más unidades disponibles',
       );
-      return;
+      return false;
     }
     setState(() {
       _carrito[producto.id] = _LineaCarrito(producto, actual + 1);
     });
+    return true;
+  }
+
+  Future<void> _escanearYAgregar() async {
+    final codigo = await escanearCodigo(context);
+    if (codigo == null || !mounted) return;
+    try {
+      final producto = await context.read<ProductoRepository>().unoPorSku(codigo.trim());
+      if (!mounted) return;
+      if (_agregar(producto)) {
+        AppToast.show(
+          context,
+          variant: ToastType.success,
+          title: 'Agregado: ${producto.nombre}',
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        variant: ToastType.error,
+        title: 'No se encontró ningún producto con ese código',
+        message: error.toString().replaceFirst('Exception: ', ''),
+      );
+    }
   }
 
   void _cambiarCantidad(Producto producto, int diferencia) {
@@ -247,17 +276,6 @@ class _RegistroVentaTabState extends State<_RegistroVentaTab>
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<VentaViewModel>();
-    final query = _searchController.text.trim().toLowerCase();
-    final productos = vm.productos.where((producto) {
-      if (producto.estado.name != 'PROD_ACTIVO') return false;
-      final stock = producto.stockActual - producto.stockReservado;
-      if (stock <= 0) return false;
-      return query.isEmpty ||
-          producto.nombre.toLowerCase().contains(query) ||
-          producto.marca.toLowerCase().contains(query) ||
-          (producto.sku?.toLowerCase().contains(query) ?? false);
-    }).toList();
-
     return Column(
       children: [
         TabBar(
@@ -271,7 +289,7 @@ class _RegistroVentaTabState extends State<_RegistroVentaTab>
           child: TabBarView(
             controller: _steps,
             children: [
-              _productosTab(productos),
+              _productosTab(),
               _pagoTab(vm),
             ],
           ),
@@ -280,118 +298,53 @@ class _RegistroVentaTabState extends State<_RegistroVentaTab>
     );
   }
 
-  Widget _productosTab(List<Producto> productos) => Column(
+  Widget _productosTab() => Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: 'Buscar un producto',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Limpiar búsqueda',
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {});
-                        },
-                        icon: const Icon(Icons.close),
-                      ),
-                border: const OutlineInputBorder(),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _escanearYAgregar,
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Escanear producto para agregar'),
               ),
             ),
           ),
-          if (_carrito.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.shopping_basket_outlined),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '${_carrito.length} productos seleccionados',
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
+          Expanded(
+            child: _carrito.isEmpty
+                ? const Center(
+                    child: Text('Escanea un código de barras para agregar un producto'),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    itemCount: _carrito.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 4),
+                    itemBuilder: (context, index) {
+                      final linea = _carrito.values.elementAt(index);
+                      final producto = linea.producto;
+                      final disponible = producto.stockActual - producto.stockReservado;
+                      return Card(
+                        child: ListTile(
+                          title: Text(producto.nombre),
+                          subtitle: Text(
+                            '\$${producto.precioVenta.toStringAsFixed(2)} c/u · Disponible: $disponible',
                           ),
-                          Text('\$${_total.toStringAsFixed(2)}'),
-                        ],
-                      ),
-                      const Divider(height: 16),
-                      for (final linea in _carrito.values)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  linea.producto.nombre,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
                               _CantidadControl(
                                 cantidad: linea.cantidad,
-                                onMenos: () => _cambiarCantidad(linea.producto, -1),
-                                onMas: () => _cambiarCantidad(linea.producto, 1),
+                                onMenos: () => _cambiarCantidad(producto, -1),
+                                onMas: () => _cambiarCantidad(producto, 1),
                               ),
                               IconButton(
                                 tooltip: 'Quitar producto',
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => setState(
-                                  () => _carrito.remove(linea.producto.id),
-                                ),
+                                onPressed: () => setState(() => _carrito.remove(producto.id)),
                                 icon: const Icon(Icons.delete_outline),
                               ),
                             ],
                           ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          Expanded(
-            child: productos.isEmpty
-                ? const Center(child: Text('No hay productos con stock disponible'))
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                    itemCount: productos.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 4),
-                    itemBuilder: (context, index) {
-                      final producto = productos[index];
-                      final disponible =
-                          producto.stockActual - producto.stockReservado;
-                      final cantidad = _carrito[producto.id]?.cantidad ?? 0;
-                      return Card(
-                        child: ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: AppColors.primario.c100,
-                            child: const Icon(Icons.inventory_2_outlined),
-                          ),
-                          title: Text(
-                            producto.nombre,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            '${producto.marca} · \$${producto.precioVenta.toStringAsFixed(2)} · Disponible: $disponible',
-                          ),
-                          trailing: cantidad > 0
-                              ? Text('× $cantidad')
-                              : IconButton.filledTonal(
-                                  tooltip: 'Agregar al carrito',
-                                  onPressed: () => _agregar(producto),
-                                  icon: const Icon(Icons.add),
-                                ),
                         ),
                       );
                     },
@@ -517,8 +470,43 @@ class _LineaCarrito {
   final int cantidad;
 }
 
-class _HistorialVentasTab extends StatelessWidget {
+class _HistorialVentasTab extends StatefulWidget {
   const _HistorialVentasTab();
+
+  @override
+  State<_HistorialVentasTab> createState() => _HistorialVentasTabState();
+}
+
+class _HistorialVentasTabState extends State<_HistorialVentasTab> {
+  final _responsable = TextEditingController();
+  DateTime? _desde;
+  DateTime? _hasta;
+  int? _productoId;
+  String? _origen;
+
+  @override
+  void dispose() {
+    _responsable.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fecha(bool inicio) async {
+    final hoy = DateUtils.dateOnly(DateTime.now());
+    final fecha = await showDatePicker(
+      context: context,
+      initialDate: inicio ? (_desde ?? hoy) : (_hasta ?? hoy),
+      firstDate: DateTime(2020),
+      lastDate: hoy,
+    );
+    if (fecha == null || !mounted) return;
+    setState(() {
+      if (inicio) {
+        _desde = fecha;
+      } else {
+        _hasta = fecha;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -526,15 +514,60 @@ class _HistorialVentasTab extends StatelessWidget {
     if (vm.isFetching && vm.ventas.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
+    final productos = <int, String>{
+      for (final venta in vm.ventas)
+        for (final detalle in venta.detalles) detalle.productoId: detalle.productoNombre,
+    };
+    final filtradas = vm.ventas.where((venta) {
+      if (_desde != null && venta.fechaVenta.isBefore(_desde!)) return false;
+      if (_hasta != null && !venta.fechaVenta.isBefore(_hasta!.add(const Duration(days: 1)))) return false;
+      if (_responsable.text.trim().isNotEmpty &&
+          !venta.responsable.toLowerCase().contains(_responsable.text.trim().toLowerCase())) return false;
+      if (_productoId != null && !venta.detalles.any((d) => d.productoId == _productoId)) return false;
+      if (_origen == 'directa' && venta.pedidoId != null) return false;
+      if (_origen == 'pedido' && venta.pedidoId == null) return false;
+      return true;
+    }).toList();
     if (vm.ventas.isEmpty) {
       return const Center(child: Text('Todavía no hay ventas registradas'));
     }
-    return ListView.separated(
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+        child: Column(children: [
+          TextField(
+            controller: _responsable,
+            decoration: const InputDecoration(labelText: 'Filtrar por responsable', prefixIcon: Icon(Icons.person_search)),
+            onChanged: (_) => setState(() {}),
+          ),
+          Wrap(spacing: 4, children: [
+            TextButton(onPressed: () => _fecha(true), child: Text(_desde == null ? 'Desde fecha' : DateFormat('dd/MM/yy').format(_desde!))),
+            TextButton(onPressed: () => _fecha(false), child: Text(_hasta == null ? 'Hasta fecha' : DateFormat('dd/MM/yy').format(_hasta!))),
+            DropdownButton<int?>(
+              value: _productoId,
+              hint: const Text('Producto'),
+              items: [const DropdownMenuItem<int?>(value: null, child: Text('Todos los productos')),
+                for (final entry in productos.entries) DropdownMenuItem<int?>(value: entry.key, child: Text(entry.value, overflow: TextOverflow.ellipsis))],
+              onChanged: (value) => setState(() => _productoId = value),
+            ),
+            DropdownButton<String?>(
+              value: _origen,
+              hint: const Text('Origen'),
+              items: const [DropdownMenuItem<String?>(value: null, child: Text('Todos los orígenes')), DropdownMenuItem<String?>(value: 'directa', child: Text('Venta directa')), DropdownMenuItem<String?>(value: 'pedido', child: Text('Pedido entregado'))],
+              onChanged: (value) => setState(() => _origen = value),
+            ),
+            TextButton(onPressed: () => setState(() { _desde = null; _hasta = null; _productoId = null; _origen = null; _responsable.clear(); }), child: const Text('Limpiar')),
+          ]),
+        ]),
+      ),
+      Expanded(child: filtradas.isEmpty
+        ? const Center(child: Text('No se encontraron ventas con estos filtros'))
+        : ListView.separated(
       padding: const EdgeInsets.all(16),
-      itemCount: vm.ventas.length,
+      itemCount: filtradas.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
-        final venta = vm.ventas[index];
+        final venta = filtradas[index];
         return Card(
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -584,7 +617,8 @@ class _HistorialVentasTab extends StatelessWidget {
           ),
         );
       },
-    );
+    )),
+    ]);
   }
 
   Future<void> _mostrarDetalle(BuildContext context, Venta venta) async {

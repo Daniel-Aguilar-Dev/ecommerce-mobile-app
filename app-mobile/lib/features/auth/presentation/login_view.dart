@@ -6,7 +6,9 @@ import 'register_view.dart';
 import 'widgets/auth_form_field.dart';
 
 class LoginView extends StatefulWidget {
-  const LoginView({super.key});
+  const LoginView({super.key, this.returnOnSuccess = false});
+
+  final bool returnOnSuccess;
 
   @override
   State<LoginView> createState() => _LoginViewState();
@@ -32,6 +34,9 @@ class _LoginViewState extends State<LoginView> {
       correo: _emailController.text,
       contrasena: _passwordController.text,
     );
+    if (widget.returnOnSuccess && mounted && viewModel.status == AuthStatus.authenticated) {
+      Navigator.of(context).pop(true);
+    }
   }
 
   Future<void> _abrirRegistro() async {

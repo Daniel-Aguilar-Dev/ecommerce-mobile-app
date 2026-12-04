@@ -5,12 +5,15 @@ import 'package:ecommerce_app/features/carrito/presentation/viewmodel/carrito_vi
 import 'package:ecommerce_app/features/carrito/presentation/widgets/carrito_card.dart';
 import 'package:ecommerce_app/features/productos/data/models/stock_linea_response_dto.dart';
 import 'package:ecommerce_app/features/pedidos/presentation/viewmodel/pedido_view_model.dart';
+import 'package:ecommerce_app/features/auth/presentation/login_view.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 class CarritoPage extends StatefulWidget {
-  const CarritoPage({super.key});
+  const CarritoPage({super.key, this.guest = false});
+
+  final bool guest;
 
   @override
   State<StatefulWidget> createState() => _CarritoPageState();
@@ -26,6 +29,12 @@ class _CarritoPageState extends State<CarritoPage> {
     required Carrito carrito,
   }) async {
     if (carritoVm.isLoading || pedidoVm.isLoading) return;
+    if (widget.guest) {
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => const LoginView(returnOnSuccess: true)),
+      );
+      return;
+    }
 
     final totalAnterior = carrito.total;
     final cambiosPrecio = await carritoVm.actualizarCarritoDesdeServidor(
@@ -221,7 +230,7 @@ class _CarritoPageState extends State<CarritoPage> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text("Confirmar"),
+                            : Text(widget.guest ? "Iniciar sesión para confirmar" : "Confirmar"),
                       ),
                     ],
                   ),

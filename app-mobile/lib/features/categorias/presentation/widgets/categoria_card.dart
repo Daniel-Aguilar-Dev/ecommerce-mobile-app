@@ -7,11 +7,13 @@ class CategoriaCard extends StatelessWidget {
   const CategoriaCard({
     super.key,
     required this.categoria,
-    required this.onPressButton
+    required this.onPressButton,
+    this.mostrarAcciones = true,
   });
 
   final Categoria categoria;
   final void Function(Categoria) onPressButton;
+  final bool mostrarAcciones;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +26,7 @@ class CategoriaCard extends StatelessWidget {
             style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.texto.c900)),
         subtitle: Text(categoria.descripcion,
             style: const TextStyle(color: Color(0xFFA9A9A9))),
-        trailing: Row(
+        trailing: mostrarAcciones ? Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: .start,
           mainAxisAlignment: .end,
@@ -38,7 +40,7 @@ class CategoriaCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
+        ) : null,
       ),
     );
   }

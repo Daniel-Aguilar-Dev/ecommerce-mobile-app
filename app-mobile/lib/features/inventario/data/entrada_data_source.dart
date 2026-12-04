@@ -33,8 +33,17 @@ class EntradaDataSource {
     return _data(json, 'No fue posible registrar la entrada');
   }
 
-  Future<List<EntradaDto>> historialProducto(int productoId) async {
-    final json = await _apiClient.getJson('$_path?productoId=$productoId');
+  Future<List<EntradaDto>> historialProducto(
+    int productoId, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async {
+    final query = <String, String>{
+      'productoId': '$productoId',
+      if (desde != null) 'fechaInicio': _fechaHora(desde, inicio: true),
+      if (hasta != null) 'fechaFin': _fechaHora(hasta, inicio: false),
+    };
+    final json = await _apiClient.getJson('$_path?${Uri(queryParameters: query).query}');
     if (json['success'] != true || json['data'] is! List) {
       throw RespuestaInvalida(message: _message(json, 'No fue posible consultar el historial'));
     }
@@ -52,4 +61,10 @@ class EntradaDataSource {
 
   String _message(Map<String, dynamic> json, String fallback) =>
       json['message'] is String ? json['message'] as String : fallback;
+
+  String _fechaHora(DateTime fecha, {required bool inicio}) =>
+      '${fecha.year.toString().padLeft(4, '0')}-'
+      '${fecha.month.toString().padLeft(2, '0')}-'
+      '${fecha.day.toString().padLeft(2, '0')}T'
+      '${inicio ? '00:00:00' : '23:59:59.999999999'}';
 }

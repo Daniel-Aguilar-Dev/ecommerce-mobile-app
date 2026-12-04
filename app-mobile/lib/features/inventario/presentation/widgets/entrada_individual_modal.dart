@@ -133,7 +133,7 @@ class _FormularioEntradaState extends State<_FormularioEntrada> {
                 ]),
                 const SizedBox(height: 8),
                 _label('Proveedor'),
-                TextFormField(controller: _proveedor, decoration: _decoration(), validator: _requerido, textCapitalization: TextCapitalization.words),
+                TextFormField(controller: _proveedor, decoration: _decoration(hint: 'Opcional'), textCapitalization: TextCapitalization.words),
                 const SizedBox(height: 8),
                 const Text('* Campos obligatorios', style: TextStyle(color: Color(0xFFFF4D57), fontSize: 12)),
               ]),

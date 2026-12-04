@@ -67,7 +67,7 @@ public class SecurityConfig {
                                                                 "/api/v1/categorias/*")
                                                 .hasAnyRole("EMPLEADO", "ADMINISTRADOR")
                                                 .requestMatchers(HttpMethod.POST, "/api/v1/categorias")
-                                                .hasAnyRole("EMPLEADO", "ADMINISTRADOR")
+                                                .hasRole("ADMINISTRADOR")
                                                 .requestMatchers(
                                                                 HttpMethod.PATCH,
                                                                 "/api/v1/categorias/*")
@@ -75,6 +75,14 @@ public class SecurityConfig {
                                                 .requestMatchers(
                                                                 HttpMethod.DELETE,
                                                                 "/api/v1/categorias/*")
+                                                .hasRole("ADMINISTRADOR")
+                                                .requestMatchers(HttpMethod.POST, "/api/v1/productos")
+                                                .hasRole("ADMINISTRADOR")
+                                                .requestMatchers(HttpMethod.PUT, "/api/v1/productos/**")
+                                                .hasRole("ADMINISTRADOR")
+                                                .requestMatchers(HttpMethod.PATCH, "/api/v1/productos/**")
+                                                .hasRole("ADMINISTRADOR")
+                                                .requestMatchers(HttpMethod.DELETE, "/api/v1/productos/**")
                                                 .hasRole("ADMINISTRADOR")
                                                 .requestMatchers("/api/v1/productos/**")
                                                 .hasAnyRole("EMPLEADO", "ADMINISTRADOR")

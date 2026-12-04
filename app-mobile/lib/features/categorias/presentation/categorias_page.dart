@@ -16,6 +16,8 @@ import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import 'package:ecommerce_app/core/theme/colors.dart';
+import 'package:ecommerce_app/features/auth/domain/role_enum.dart';
+import 'package:ecommerce_app/features/auth/presentation/auth_view_model.dart';
 
 class CategoriasPage extends StatelessWidget {
   const CategoriasPage({super.key});
@@ -155,6 +157,8 @@ class _CategoriasViewState extends State<_CategoriasView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<CategoriaViewModel>();
+    final esAdmin = context.read<AuthViewModel>().session?.usuario.rol ==
+        RoleEnum.ADMINISTRADOR.name;
 
     Widget list = RefreshIndicator(
       onRefresh: () => context.read<CategoriaViewModel>().cargar(),
@@ -185,6 +189,7 @@ class _CategoriasViewState extends State<_CategoriasView> {
               final cat = vm.categorias[i];
               return CategoriaCard(
                 categoria: cat,
+                mostrarAcciones: esAdmin,
                 onPressButton: (categoria) => _categoriaBottomSheet(categoria),
               );
             },
@@ -220,12 +225,12 @@ class _CategoriasViewState extends State<_CategoriasView> {
           child: vm.isFetching ? listPlaceholder : (vm.categorias.isEmpty && _searchController.text == "") ? emptyList : list,
         ),
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: esAdmin ? FloatingActionButton(
         backgroundColor: AppColors.primario.c400,
         onPressed: _newCategoriaModal,
         elevation: 1,
         child: Icon(LucideIcons600.plus, color: Colors.white),
-      ),
+      ) : null,
     );
   }
 }

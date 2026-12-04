@@ -5,6 +5,7 @@ import 'package:ecommerce_app/features/pedidos/domain/pedido_public.dart';
 import 'package:ecommerce_app/features/pedidos/presentation/viewmodel/pedido_view_model.dart';
 import 'package:ecommerce_app/ventas/domain/metodo_pago.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter_plus/qr_flutter_plus.dart';
@@ -356,6 +357,17 @@ class _PedidoCard extends StatelessWidget {
               ),
             if (pedido.motivoRechazo != null)
               Text('Motivo: ${pedido.motivoRechazo}'),
+            if (pedido.historialEstados.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              const Text('Historial de estados', style: TextStyle(fontWeight: FontWeight.w600)),
+              for (final cambio in pedido.historialEstados)
+                Text(
+                  '${cambio.fecha == null ? '' : DateFormat('dd/MM/yy HH:mm').format(cambio.fecha!)} · ${cambio.estado.replaceFirst('PED_', '')}'
+                  '${cambio.usuarioNombre == null ? '' : ' · ${cambio.usuarioNombre}'}'
+                  '${cambio.motivo == null ? '' : ' · ${cambio.motivo}'}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
             if (acciones.isNotEmpty)
               Align(
                 alignment: Alignment.centerRight,

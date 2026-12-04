@@ -23,6 +23,9 @@ import utez.edu.mx.ecommerceapi.productos.entity.Imagen;
 import utez.edu.mx.ecommerceapi.productos.entity.Producto;
 import utez.edu.mx.ecommerceapi.productos.entity.ProductoEstadoEnum;
 import utez.edu.mx.ecommerceapi.productos.repository.ProductoRepository;
+import utez.edu.mx.ecommerceapi.inventario.repository.DetalleEntradaRepository;
+import utez.edu.mx.ecommerceapi.inventario.repository.SalidaRepository;
+import utez.edu.mx.ecommerceapi.ventas.repository.VentaRepository;
 import utez.edu.mx.ecommerceapi.shared.exception.BusinessException;
 import utez.edu.mx.ecommerceapi.shared.exception.ErrorCode;
 import utez.edu.mx.ecommerceapi.shared.exception.RecursoNoEncontradoException;
@@ -44,6 +47,15 @@ public class ProductoService {
 
     @Autowired
     private ImagenUrlBuilder urlBuilder;
+
+    @Autowired
+    private DetalleEntradaRepository detallesEntrada;
+
+    @Autowired
+    private SalidaRepository salidas;
+
+    @Autowired
+    private VentaRepository ventas;
 
     /*
      * CRUD del producto
@@ -351,6 +363,11 @@ public class ProductoService {
     @Transactional
     public ApiResponse<Void> deleteProduct(Long id) {
         Producto existente = findByIdOrThrow(id);
+        if (detallesEntrada.existsByProductoId(id) || salidas.existsByDetallesProductoId(id)
+                || ventas.existsByDetallesProductoId(id)) {
+            throw new BusinessException(ErrorCode.VALIDACION_FALLIDA,
+                    "El producto tiene movimientos asociados; debe descontinuarse en lugar de eliminarse");
+        }
         existente.setEstado(ProductoEstadoEnum.PROD_ELIMINADO);
         productoRepository.save(existente);
         return ApiResponse.ok("Producto eliminado correctamente");

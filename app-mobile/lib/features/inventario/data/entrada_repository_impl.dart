@@ -27,8 +27,12 @@ class EntradaRepositoryImpl implements EntradaRepository {
   )).toDomain();
 
   @override
-  Future<List<Entrada>> historialProducto(int productoId) async =>
-      (await _dataSource.historialProducto(productoId))
+  Future<List<Entrada>> historialProducto(
+    int productoId, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async =>
+      (await _dataSource.historialProducto(productoId, desde: desde, hasta: hasta))
           .map((EntradaDto entrada) => entrada.toDomain())
           .toList();
 }

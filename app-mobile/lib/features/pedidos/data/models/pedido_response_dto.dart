@@ -12,6 +12,19 @@ class PedidoResponseDto {
     final items = rawItems is List
         ? rawItems.map((e) => _parseItem(_asMap(e))).toList()
         : <PedidoItem>[];
+    final rawHistorial = json['historialEstados'];
+    final historial = rawHistorial is List
+        ? rawHistorial.map((item) {
+            final cambio = _asMap(item);
+            return PedidoCambioEstado(
+              estado: cambio['estado'] as String? ?? '',
+              fecha: _toDate(cambio['fecha']),
+              usuarioId: _toNullableInt(cambio['usuarioId']),
+              usuarioNombre: cambio['usuarioNombre'] as String?,
+              motivo: cambio['motivo'] as String?,
+            );
+          }).toList()
+        : <PedidoCambioEstado>[];
     return PedidoResponseDto(
       PedidoPublic(
         id: _toInt(json['id']),
@@ -29,6 +42,7 @@ class PedidoResponseDto {
         createdAt: _toDate(json['createdAt']),
         ventaId: _toNullableInt(json['ventaId']),
         entregable: json['entregable'] as bool? ?? false,
+        historialEstados: historial,
       ),
     );
   }
