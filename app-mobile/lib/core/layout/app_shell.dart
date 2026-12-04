@@ -125,7 +125,5 @@ List<NavItem> listAdmin = [
   NavItem('Productos', LucideIcons.carton, const ProductosPage(), "Productos"),
   NavItem('Categorías', LucideIcons.tags, const CategoriasPage(), "Categorías"),
   NavItem('Ventas', LucideIcons.fileChartColumn, const VentasPage(), "Ventas"),
-  NavItem('Entradas', LucideIcons.packagePlus, const Text("Entradas"), "Entradas"),
-  NavItem('Salidas', LucideIcons.packageMinus, const Text("Salidas"), "Salidas"),
   NavItem('Pagos pendientes', LucideIcons.wallet, const PagosPage(), "Pagos pendientes"),
 ];
