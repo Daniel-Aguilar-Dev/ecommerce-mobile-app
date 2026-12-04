@@ -8,9 +8,10 @@ import 'auth_view_model.dart';
 
 import 'login_view.dart';
 
+import 'package:ecommerce_app/features/carrito/presentation/guest_home_view.dart';
+
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
-
 
   @override
   Widget build(BuildContext context) {
@@ -21,13 +22,13 @@ class AuthGate extends StatelessWidget {
             case AuthStatus.checking:
               return const SplashScreen();
             case AuthStatus.authenticated:
-            //return const AuthenticatedHomeView();
+              //return const AuthenticatedHomeView();
               return const AppShell();
             case AuthStatus.unauthenticated:
-              return const LoginView();
+              return const GuestHomeView();
           }
         },
-      )
+      ),
     );
   }
 }

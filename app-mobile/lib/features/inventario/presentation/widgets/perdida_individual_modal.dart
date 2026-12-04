@@ -1,3 +1,4 @@
+import 'package:ecommerce_app/core/ui/app_toast.dart';
 import 'package:ecommerce_app/core/theme/colors.dart';
 import 'package:ecommerce_app/features/inventario/domain/salida_repository.dart';
 import 'package:ecommerce_app/features/inventario/presentation/viewmodel/salida_view_model.dart';
@@ -38,15 +39,14 @@ class _FormularioSalidaState extends State<_FormularioSalida> {
 
   Future<void> _guardar() async {
     if (!_formKey.currentState!.validate()) return;
-    final messenger = ScaffoldMessenger.of(context);
     final vm = context.read<SalidaViewModel>();
     final ok = await vm.registrar(productoId: widget.producto.id, cantidad: int.parse(_cantidad.text), motivo: _motivo!, observaciones: _observaciones.text);
     if (!mounted) return;
     if (ok) {
+      AppToast.show(context, variant: ToastType.success, title: 'Merma registrada correctamente');
       Navigator.pop(context, true);
-      messenger.showSnackBar(const SnackBar(content: Text('Merma registrada correctamente')));
     } else if (vm.error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(vm.error!), backgroundColor: AppColors.error.main));
+      AppToast.show(context, variant: ToastType.error, title: 'No se pudo registrar la merma', message: vm.error!);
     }
   }
 

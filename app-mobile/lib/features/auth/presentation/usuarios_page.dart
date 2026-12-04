@@ -1,3 +1,4 @@
+import 'package:ecommerce_app/core/ui/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../data/usuario_interno_data_source.dart';
@@ -41,7 +42,7 @@ class _UsuariosViewState extends State<_UsuariosView> {
           title: Text('${u.nombre} ${u.apellidos}'), subtitle: Text('${u.correo}\n${u.telefono} · ${u.rol} · ${u.activo ? 'Activo' : 'Inactivo'}'), isThreeLine: true,
           trailing: PopupMenuButton<String>(onSelected: (v) async {
             final ok = v == 'estado' ? await vm.cambiarEstado(u.id, !u.activo) : await vm.cambiarRol(u.id, u.rol == 'EMPLEADO' ? 'ADMINISTRADOR' : 'EMPLEADO');
-            if (!ok && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(vm.error ?? 'No fue posible actualizar el usuario')));
+            if (!ok && context.mounted) AppToast.show(context, variant: ToastType.error, title: 'No fue posible actualizar el usuario', message: vm.error);
           }, itemBuilder: (_) => [PopupMenuItem(value: 'estado', child: Text(u.activo ? 'Desactivar' : 'Activar')), const PopupMenuItem(value: 'rol', child: Text('Cambiar rol'))]),
         ));
       })),
@@ -56,7 +57,7 @@ class _UsuariosViewState extends State<_UsuariosView> {
     );
     if (body == null || !context.mounted) return;
     final ok = await vm.crear(body);
-    if (!ok && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(vm.error ?? 'No fue posible crear el usuario')));
+    if (!ok && context.mounted) AppToast.show(context, variant: ToastType.error, title: 'No fue posible crear el usuario', message: vm.error);
   }
 }
 

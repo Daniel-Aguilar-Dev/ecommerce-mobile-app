@@ -1,5 +1,6 @@
 import 'package:ecommerce_app/core/layout/layout_externo.dart';
 import 'package:ecommerce_app/core/layout/status_view.dart';
+import 'package:ecommerce_app/core/ui/app_toast.dart';
 import 'package:ecommerce_app/core/theme/colors.dart';
 import 'package:ecommerce_app/features/inventario/presentation/widgets/entrada_individual_modal.dart';
 import 'package:ecommerce_app/features/inventario/presentation/widgets/perdida_individual_modal.dart';
@@ -52,8 +53,11 @@ class _DetallesViewState extends State<_DetallesView> {
       if (mounted) {
         setState(() => _error = error.toString());
         if (_producto != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Se registró el movimiento, pero no se pudo actualizar el stock.')),
+          AppToast.show(
+            context,
+            variant: ToastType.warning,
+            title: 'Movimiento registrado',
+            message: 'No se pudo actualizar el stock.',
           );
         }
       }

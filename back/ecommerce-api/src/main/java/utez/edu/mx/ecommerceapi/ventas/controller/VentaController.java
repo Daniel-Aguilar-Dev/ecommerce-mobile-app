@@ -1,6 +1,7 @@
 package utez.edu.mx.ecommerceapi.ventas.controller;
 
 import java.util.List;
+import java.time.LocalDate;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
@@ -49,8 +50,14 @@ public class VentaController {
     @Operation(summary = "Consulta el historial de ventas, opcionalmente por pedido")
     @GetMapping
     public ResponseEntity<ApiResponse<List<VentaResponse>>> historial(
-            @RequestParam(required = false) Long pedidoId) {
-        return ResponseEntity.ok(ApiResponse.ok("Historial de ventas obtenido", service.historial(pedidoId)));
+            @RequestParam(required = false) Long pedidoId,
+            @RequestParam(required = false) LocalDate fechaDesde,
+            @RequestParam(required = false) LocalDate fechaHasta,
+            @RequestParam(required = false) Long responsableId,
+            @RequestParam(required = false) Long productoId,
+            @RequestParam(required = false) String origen) {
+        return ResponseEntity.ok(ApiResponse.ok("Historial de ventas obtenido",
+                service.historial(pedidoId, fechaDesde, fechaHasta, responsableId, productoId, origen)));
     }
 
     @Operation(summary = "Consulta una venta con sus detalles y pagos")

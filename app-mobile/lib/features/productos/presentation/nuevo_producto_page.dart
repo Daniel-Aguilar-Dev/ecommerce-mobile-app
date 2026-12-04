@@ -347,7 +347,6 @@ class _NuevoProductoPageState extends State<_NuevoProductoPage>{
       // Required callback
       onSubmit: () async {
         if (_formKey.currentState!.validate()) {
-          final messenger = ScaffoldMessenger.of(context);
           final request = ProductoRequestDto(
               nombre: _nombreController.text,
               descripcion: _descripcionController.text,
@@ -366,10 +365,10 @@ class _NuevoProductoPageState extends State<_NuevoProductoPage>{
           if (!mounted) return;
 
           if (registrado != null) {
+            AppToast.show(context, variant: ToastType.success, title: 'Producto registrado correctamente');
             Navigator.pop(context, true);
-            messenger.showSnackBar(const SnackBar(content: Text('Producto registrado correctamente')));
           } else if (vm.errorMessage != null) {
-            messenger.showSnackBar(SnackBar(content: Text(vm.errorMessage!)));
+            AppToast.show(context, variant: ToastType.error, title: 'No se pudo registrar el producto', message: vm.errorMessage!);
           }
         }
       },

@@ -295,8 +295,19 @@ public class VentaService implements VentaPedidoPort {
     }
 
     @Transactional(readOnly = true)
-    public List<VentaResponse> historial(Long pedidoId) {
-        return ventas.historial(pedidoId).stream().map(this::toResponse).toList();
+    public List<VentaResponse> historial(Long pedidoId, java.time.LocalDate fechaDesde,
+            java.time.LocalDate fechaHasta, Long responsableId, Long productoId, String origen) {
+        if (fechaDesde != null && fechaHasta != null && fechaDesde.isAfter(fechaHasta))
+            throw new BusinessException(ErrorCode.VALIDACION_FALLIDA,
+                    "La fecha inicial no puede ser posterior a la fecha final");
+        String filtroOrigen = origen == null || origen.isBlank() ? null : origen.trim().toUpperCase(Locale.ROOT);
+        if (filtroOrigen != null && !filtroOrigen.equals("DIRECTA") && !filtroOrigen.equals("PEDIDO"))
+            throw new BusinessException(ErrorCode.VALIDACION_FALLIDA,
+                    "El origen debe ser DIRECTA o PEDIDO");
+        LocalDateTime desde = fechaDesde == null ? null : fechaDesde.atStartOfDay();
+        LocalDateTime hasta = fechaHasta == null ? null : fechaHasta.plusDays(1).atStartOfDay();
+        return ventas.historial(pedidoId, desde, hasta, responsableId, productoId, filtroOrigen)
+                .stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)

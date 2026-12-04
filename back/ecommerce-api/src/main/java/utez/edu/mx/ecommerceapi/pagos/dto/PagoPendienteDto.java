@@ -18,5 +18,5 @@ public record PagoPendienteDto(
         List<AbonoDto> historial) {
 
     public record AbonoDto(Long id, BigDecimal monto, MetodoPagoEnum metodo,
-            LocalDateTime fechaPago, Long registradoPorId) {}
+            LocalDateTime fechaPago, Long registradoPorId, String registradoPor) {}
 }

@@ -42,6 +42,7 @@ class CategoriaViewModel extends ChangeNotifier{
 
   Future<void> cargar([String? query, bool silencioso = false]) async {
     if(!silencioso) _comenzarFetch();
+    _errorMessage = null;
     _limpiarErrorObjList();
     try {
       _categorias = await _repository.listaPersonal(query);
@@ -107,11 +108,13 @@ class CategoriaViewModel extends ChangeNotifier{
 
   Future<bool> borrar(int id) async{
     _limpiarErrorObj();
+    _errorMessage = null;
+    _successMessage = null;
     _comenzarOperacion();
     try{
       final msj = await _repository.eliminar(id);
       _successMessage = msj;
-      cargar();
+      await cargar();
       return true;
     } catch (error){
       _errorMessage = _mensaje(error);

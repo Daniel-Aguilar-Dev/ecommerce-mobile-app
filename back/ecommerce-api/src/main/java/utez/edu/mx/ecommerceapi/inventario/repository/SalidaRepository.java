@@ -14,6 +14,7 @@ import utez.edu.mx.ecommerceapi.inventario.entity.Salida;
 import utez.edu.mx.ecommerceapi.inventario.entity.MotivoSalidaEnum;
 
 public interface SalidaRepository extends JpaRepository<Salida, Long> {
+    boolean existsByDetallesProductoId(Long productoId);
     @Query("select coalesce(sum(d.cantidad * coalesce(d.costoUnitario, d.producto.costoPromedio)), 0) " +
             "from DetalleSalida d where d.salida.fecha >= :desde and d.salida.fecha < :hasta " +
             "and d.salida.revertida = false and d.salida.motivo in :motivos")

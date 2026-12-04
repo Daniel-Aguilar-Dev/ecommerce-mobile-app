@@ -1,6 +1,8 @@
 import 'package:ecommerce_app/core/theme/colors.dart';
 import 'package:ecommerce_app/core/ui/app_toast.dart';
+import 'package:ecommerce_app/core/utils/scanner_codigo_barras.dart';
 import 'package:ecommerce_app/features/productos/domain/producto.dart';
+import 'package:ecommerce_app/features/productos/domain/producto_repository.dart';
 import 'package:ecommerce_app/features/auth/presentation/auth_view_model.dart';
 import 'package:ecommerce_app/features/ventas/domain/venta.dart';
 import 'package:ecommerce_app/features/ventas/presentation/venta_view_model.dart';
@@ -14,12 +16,12 @@ class VentasPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (context) => VentaViewModel(
-          ventaRepository: context.read(),
-          productoRepository: context.read(),
-        )..cargar(),
-        child: const _VentasView(),
-      );
+    create: (context) => VentaViewModel(
+      ventaRepository: context.read(),
+      productoRepository: context.read(),
+    )..cargar(),
+    child: const _VentasView(),
+  );
 }
 
 class _VentasView extends StatefulWidget {
@@ -100,7 +102,6 @@ class _RegistroVentaTab extends StatefulWidget {
 class _RegistroVentaTabState extends State<_RegistroVentaTab>
     with SingleTickerProviderStateMixin {
   late final TabController _steps = TabController(length: 2, vsync: this);
-  final _searchController = TextEditingController();
   final _montoInicialController = TextEditingController();
   final Map<int, _LineaCarrito> _carrito = {};
   MetodoPago _metodoPago = MetodoPago.M_EFECTIVO;
@@ -112,17 +113,20 @@ class _RegistroVentaTabState extends State<_RegistroVentaTab>
   @override
   void dispose() {
     _steps.dispose();
-    _searchController.dispose();
     _montoInicialController.dispose();
     super.dispose();
   }
 
   double get _total => _carrito.values.fold(
-        0,
-        (total, linea) => total + linea.producto.precioVenta * linea.cantidad,
-      );
+    0,
+    (total, linea) => total + linea.producto.precioVenta * linea.cantidad,
+  );
 
-  void _agregar(Producto producto) {
+  bool _agregar(Producto producto) {
+    if (producto.estado.name != 'PROD_ACTIVO') {
+      _mensaje('El producto está descontinuado');
+      return false;
+    }
     final disponible = producto.stockActual - producto.stockReservado;
     final actual = _carrito[producto.id]?.cantidad ?? 0;
     if (actual >= disponible) {
@@ -131,11 +135,38 @@ class _RegistroVentaTabState extends State<_RegistroVentaTab>
         variant: ToastType.warning,
         title: 'No hay más unidades disponibles',
       );
-      return;
+      return false;
     }
     setState(() {
       _carrito[producto.id] = _LineaCarrito(producto, actual + 1);
     });
+    return true;
+  }
+
+  Future<void> _escanearYAgregar() async {
+    final codigo = await escanearCodigo(context);
+    if (codigo == null || !mounted) return;
+    try {
+      final producto = await context.read<ProductoRepository>().unoPorSku(
+        codigo.trim(),
+      );
+      if (!mounted) return;
+      if (_agregar(producto)) {
+        AppToast.show(
+          context,
+          variant: ToastType.success,
+          title: 'Agregado: ${producto.nombre}',
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        variant: ToastType.error,
+        title: 'No se encontró ningún producto con ese código',
+        message: error.toString().replaceFirst('Exception: ', ''),
+      );
+    }
   }
 
   void _cambiarCantidad(Producto producto, int diferencia) {
@@ -196,10 +227,12 @@ class _RegistroVentaTabState extends State<_RegistroVentaTab>
     final vm = context.read<VentaViewModel>();
     final venta = await vm.crear(
       items: _carrito.values
-          .map((linea) => {
-                'productoId': linea.producto.id,
-                'cantidad': linea.cantidad,
-              })
+          .map(
+            (linea) => {
+              'productoId': linea.producto.id,
+              'cantidad': linea.cantidad,
+            },
+          )
           .toList(),
       metodoPago: _metodoPago,
       credito: _credito,
@@ -237,27 +270,12 @@ class _RegistroVentaTabState extends State<_RegistroVentaTab>
   }
 
   void _mensaje(String texto) {
-    AppToast.show(
-      context,
-      variant: ToastType.warning,
-      title: texto,
-    );
+    AppToast.show(context, variant: ToastType.warning, title: texto);
   }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<VentaViewModel>();
-    final query = _searchController.text.trim().toLowerCase();
-    final productos = vm.productos.where((producto) {
-      if (producto.estado.name != 'PROD_ACTIVO') return false;
-      final stock = producto.stockActual - producto.stockReservado;
-      if (stock <= 0) return false;
-      return query.isEmpty ||
-          producto.nombre.toLowerCase().contains(query) ||
-          producto.marca.toLowerCase().contains(query) ||
-          (producto.sku?.toLowerCase().contains(query) ?? false);
-    }).toList();
-
     return Column(
       children: [
         TabBar(
@@ -270,244 +288,187 @@ class _RegistroVentaTabState extends State<_RegistroVentaTab>
         Expanded(
           child: TabBarView(
             controller: _steps,
-            children: [
-              _productosTab(productos),
-              _pagoTab(vm),
-            ],
+            children: [_productosTab(), _pagoTab(vm)],
           ),
         ),
       ],
     );
   }
 
-  Widget _productosTab(List<Producto> productos) => Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: 'Buscar un producto',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Limpiar búsqueda',
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {});
-                        },
-                        icon: const Icon(Icons.close),
-                      ),
-                border: const OutlineInputBorder(),
-              ),
-            ),
+  Widget _productosTab() => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: _escanearYAgregar,
+            icon: const Icon(Icons.qr_code_scanner),
+            label: const Text('Escanear producto para agregar'),
           ),
-          if (_carrito.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    children: [
-                      Row(
+        ),
+      ),
+      Expanded(
+        child: _carrito.isEmpty
+            ? const Center(
+                child: Text(
+                  'Escanea un código de barras para agregar un producto',
+                ),
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                itemCount: _carrito.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 4),
+                itemBuilder: (context, index) {
+                  final linea = _carrito.values.elementAt(index);
+                  final producto = linea.producto;
+                  final disponible =
+                      producto.stockActual - producto.stockReservado;
+                  return Card(
+                    child: ListTile(
+                      title: Text(producto.nombre),
+                      subtitle: Text(
+                        '\$${producto.precioVenta.toStringAsFixed(2)} c/u · Disponible: $disponible',
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.shopping_basket_outlined),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '${_carrito.length} productos seleccionados',
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
+                          _CantidadControl(
+                            cantidad: linea.cantidad,
+                            onMenos: () => _cambiarCantidad(producto, -1),
+                            onMas: () => _cambiarCantidad(producto, 1),
                           ),
-                          Text('\$${_total.toStringAsFixed(2)}'),
+                          IconButton(
+                            tooltip: 'Quitar producto',
+                            onPressed: () =>
+                                setState(() => _carrito.remove(producto.id)),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
                         ],
                       ),
-                      const Divider(height: 16),
-                      for (final linea in _carrito.values)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  linea.producto.nombre,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              _CantidadControl(
-                                cantidad: linea.cantidad,
-                                onMenos: () => _cambiarCantidad(linea.producto, -1),
-                                onMas: () => _cambiarCantidad(linea.producto, 1),
-                              ),
-                              IconButton(
-                                tooltip: 'Quitar producto',
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => setState(
-                                  () => _carrito.remove(linea.producto.id),
-                                ),
-                                icon: const Icon(Icons.delete_outline),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                },
               ),
-            ),
-          Expanded(
-            child: productos.isEmpty
-                ? const Center(child: Text('No hay productos con stock disponible'))
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                    itemCount: productos.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 4),
-                    itemBuilder: (context, index) {
-                      final producto = productos[index];
-                      final disponible =
-                          producto.stockActual - producto.stockReservado;
-                      final cantidad = _carrito[producto.id]?.cantidad ?? 0;
-                      return Card(
-                        child: ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: AppColors.primario.c100,
-                            child: const Icon(Icons.inventory_2_outlined),
-                          ),
-                          title: Text(
-                            producto.nombre,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            '${producto.marca} · \$${producto.precioVenta.toStringAsFixed(2)} · Disponible: $disponible',
-                          ),
-                          trailing: cantidad > 0
-                              ? Text('× $cantidad')
-                              : IconButton.filledTonal(
-                                  tooltip: 'Agregar al carrito',
-                                  onPressed: () => _agregar(producto),
-                                  icon: const Icon(Icons.add),
-                                ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          _TotalBar(
-            total: _total,
-            label: 'Continuar al pago',
-            enabled: _carrito.isNotEmpty,
-            onPressed: () => _steps.animateTo(1),
-          ),
-        ],
-      );
+      ),
+      _TotalBar(
+        total: _total,
+        label: 'Continuar al pago',
+        enabled: _carrito.isNotEmpty,
+        onPressed: () => _steps.animateTo(1),
+      ),
+    ],
+  );
 
   Widget _pagoTab(VentaViewModel vm) => Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  'Fecha ${DateFormat('dd/MM/yyyy').format(DateTime.now())}',
-                  style: Theme.of(context).textTheme.titleMedium,
+    children: [
+      Expanded(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              'Fecha ${DateFormat('dd/MM/yyyy').format(DateTime.now())}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Encargado ${context.read<AuthViewModel>().session?.usuario.nombre ?? 'Personal'}',
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Productos ${_carrito.values.fold<int>(0, (n, linea) => n + linea.cantidad)}',
+            ),
+            const SizedBox(height: 16),
+            const Text('Método de pago'),
+            const SizedBox(height: 8),
+            _SelectorMetodo(
+              value: _metodoPago,
+              onChanged: (value) => setState(() => _metodoPago = value),
+            ),
+            const SizedBox(height: 16),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Se realizará venta a crédito'),
+              value: _credito,
+              onChanged: (value) => setState(() {
+                _credito = value;
+                if (!value) {
+                  _clienteId = null;
+                  _fechaPagoEsperada = null;
+                  _recibirMontoInicial = false;
+                  _montoInicialController.clear();
+                }
+              }),
+            ),
+            if (_credito) ...[
+              const SizedBox(height: 8),
+              DropdownButtonFormField<int>(
+                value: _clienteId,
+                decoration: const InputDecoration(
+                  labelText: 'Cliente que solicita la venta *',
+                  border: OutlineInputBorder(),
                 ),
-                const SizedBox(height: 4),
-                Text('Encargado ${context.read<AuthViewModel>().session?.usuario.nombre ?? 'Personal'}'),
-                const SizedBox(height: 8),
-                Text('Productos ${_carrito.values.fold<int>(0, (n, linea) => n + linea.cantidad)}'),
-                const SizedBox(height: 16),
-                const Text('Método de pago'),
-                const SizedBox(height: 8),
-                _SelectorMetodo(
-                  value: _metodoPago,
-                  onChanged: (value) => setState(() => _metodoPago = value),
-                ),
-                const SizedBox(height: 16),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Se realizará venta a crédito'),
-                  value: _credito,
-                  onChanged: (value) => setState(() {
-                    _credito = value;
-                    if (!value) {
-                      _clienteId = null;
-                      _fechaPagoEsperada = null;
-                      _recibirMontoInicial = false;
-                      _montoInicialController.clear();
-                    }
-                  }),
-                ),
-                if (_credito) ...[
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<int>(
-                    value: _clienteId,
-                    decoration: const InputDecoration(
-                      labelText: 'Cliente que solicita la venta *',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: [
-                      for (final cliente in vm.clientes)
-                        DropdownMenuItem(
-                          value: cliente.id,
-                          child: Text(
-                            cliente.nombre,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: (value) => setState(() => _clienteId = value),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _elegirFecha,
-                    icon: const Icon(Icons.calendar_month_outlined),
-                    label: Text(_fechaPagoEsperada == null
-                        ? 'Fecha estimada de pago *'
-                        : 'Pagar antes del ${DateFormat('dd/MM/yyyy').format(_fechaPagoEsperada!)}'),
-                  ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Se recibe un monto inicial'),
-                    value: _recibirMontoInicial,
-                    onChanged: (value) => setState(() {
-                      _recibirMontoInicial = value ?? false;
-                      if (!_recibirMontoInicial) _montoInicialController.clear();
-                    }),
-                  ),
-                  if (_recibirMontoInicial)
-                    TextField(
-                      controller: _montoInicialController,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Monto inicial',
-                        prefixText: '\$ ',
-                        border: OutlineInputBorder(),
+                items: [
+                  for (final cliente in vm.clientes)
+                    DropdownMenuItem(
+                      value: cliente.id,
+                      child: Text(
+                        cliente.nombre,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Campos obligatorios marcados con *',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                  ),
                 ],
-              ],
-            ),
-          ),
-          _TotalBar(
-            total: _total,
-            label: vm.isLoading ? 'Registrando…' : 'Confirmar venta',
-            enabled: _carrito.isNotEmpty && !vm.isLoading,
-            onPressed: _confirmarVenta,
-          ),
-        ],
-      );
+                onChanged: (value) => setState(() => _clienteId = value),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _elegirFecha,
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: Text(
+                  _fechaPagoEsperada == null
+                      ? 'Fecha estimada de pago *'
+                      : 'Pagar antes del ${DateFormat('dd/MM/yyyy').format(_fechaPagoEsperada!)}',
+                ),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Se recibe un monto inicial'),
+                value: _recibirMontoInicial,
+                onChanged: (value) => setState(() {
+                  _recibirMontoInicial = value ?? false;
+                  if (!_recibirMontoInicial) _montoInicialController.clear();
+                }),
+              ),
+              if (_recibirMontoInicial)
+                TextField(
+                  controller: _montoInicialController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Monto inicial',
+                    prefixText: '\$ ',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              Text(
+                'Campos obligatorios marcados con *',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+      ),
+      _TotalBar(
+        total: _total,
+        label: vm.isLoading ? 'Registrando…' : 'Confirmar venta',
+        enabled: _carrito.isNotEmpty && !vm.isLoading,
+        onPressed: _confirmarVenta,
+      ),
+    ],
+  );
 }
 
 class _LineaCarrito {
@@ -517,8 +478,43 @@ class _LineaCarrito {
   final int cantidad;
 }
 
-class _HistorialVentasTab extends StatelessWidget {
+class _HistorialVentasTab extends StatefulWidget {
   const _HistorialVentasTab();
+
+  @override
+  State<_HistorialVentasTab> createState() => _HistorialVentasTabState();
+}
+
+class _HistorialVentasTabState extends State<_HistorialVentasTab> {
+  final _responsable = TextEditingController();
+  DateTime? _desde;
+  DateTime? _hasta;
+  int? _productoId;
+  String? _origen;
+
+  @override
+  void dispose() {
+    _responsable.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fecha(bool inicio) async {
+    final hoy = DateUtils.dateOnly(DateTime.now());
+    final fecha = await showDatePicker(
+      context: context,
+      initialDate: inicio ? (_desde ?? hoy) : (_hasta ?? hoy),
+      firstDate: DateTime(2020),
+      lastDate: hoy,
+    );
+    if (fecha == null || !mounted) return;
+    setState(() {
+      if (inicio) {
+        _desde = fecha;
+      } else {
+        _hasta = fecha;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -526,64 +522,194 @@ class _HistorialVentasTab extends StatelessWidget {
     if (vm.isFetching && vm.ventas.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
+    final productos = <int, String>{
+      for (final venta in vm.ventas)
+        for (final detalle in venta.detalles)
+          detalle.productoId: detalle.productoNombre,
+    };
+    final filtradas = vm.ventas.where((venta) {
+      if (_desde != null && venta.fechaVenta.isBefore(_desde!)) return false;
+      if (_hasta != null &&
+          !venta.fechaVenta.isBefore(_hasta!.add(const Duration(days: 1))))
+        return false;
+      if (_responsable.text.trim().isNotEmpty &&
+          !venta.responsable.toLowerCase().contains(
+            _responsable.text.trim().toLowerCase(),
+          ))
+        return false;
+      if (_productoId != null &&
+          !venta.detalles.any((d) => d.productoId == _productoId))
+        return false;
+      if (_origen == 'directa' && venta.pedidoId != null) return false;
+      if (_origen == 'pedido' && venta.pedidoId == null) return false;
+      return true;
+    }).toList();
     if (vm.ventas.isEmpty) {
       return const Center(child: Text('Todavía no hay ventas registradas'));
     }
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: vm.ventas.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final venta = vm.ventas[index];
-        return Card(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => _mostrarDetalle(context, venta),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: Column(
+            children: [
+              TextField(
+                controller: _responsable,
+                decoration: const InputDecoration(
+                  labelText: 'Filtrar por responsable',
+                  prefixIcon: Icon(Icons.person_search),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              Wrap(
+                spacing: 4,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Venta ${venta.id.toString().padLeft(5, '0')}',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
-                      _EstadoVentaChip(venta: venta),
-                    ],
+                  TextButton(
+                    onPressed: () => _fecha(true),
+                    child: Text(
+                      _desde == null
+                          ? 'Desde fecha'
+                          : DateFormat('dd/MM/yy').format(_desde!),
+                    ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(DateFormat('dd/MM/yyyy · HH:mm').format(venta.fechaVenta)),
-                  if (venta.cliente != null) Text('Cliente: ${venta.cliente}'),
-                  const SizedBox(height: 8),
-                  for (final linea in venta.detalles.take(3))
-                    Text('${linea.cantidad} × ${linea.productoNombre} · \$${linea.subtotal.toStringAsFixed(2)}'),
-                  if (venta.detalles.length > 3)
-                    Text('+ ${venta.detalles.length - 3} productos más'),
-                  const Divider(height: 18),
-                  Row(
-                    children: [
-                      Expanded(child: Text('Total: \$${venta.total.toStringAsFixed(2)}')),
-                      Text(
-                        'Saldo: \$${venta.saldoPendiente.toStringAsFixed(2)}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: venta.saldoPendiente > 0
-                              ? Theme.of(context).colorScheme.error
-                              : AppColors.primario.c500,
+                  TextButton(
+                    onPressed: () => _fecha(false),
+                    child: Text(
+                      _hasta == null
+                          ? 'Hasta fecha'
+                          : DateFormat('dd/MM/yy').format(_hasta!),
+                    ),
+                  ),
+                  DropdownButton<int?>(
+                    value: _productoId,
+                    hint: const Text('Producto'),
+                    items: [
+                      const DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text('Todos los productos'),
+                      ),
+                      for (final entry in productos.entries)
+                        DropdownMenuItem<int?>(
+                          value: entry.key,
+                          child: Text(
+                            entry.value,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
+                    ],
+                    onChanged: (value) => setState(() => _productoId = value),
+                  ),
+                  DropdownButton<String?>(
+                    value: _origen,
+                    hint: const Text('Origen'),
+                    items: const [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('Todos los orígenes'),
+                      ),
+                      DropdownMenuItem<String?>(
+                        value: 'directa',
+                        child: Text('Venta directa'),
+                      ),
+                      DropdownMenuItem<String?>(
+                        value: 'pedido',
+                        child: Text('Pedido entregado'),
                       ),
                     ],
+                    onChanged: (value) => setState(() => _origen = value),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _desde = null;
+                      _hasta = null;
+                      _productoId = null;
+                      _origen = null;
+                      _responsable.clear();
+                    }),
+                    child: const Text('Limpiar'),
                   ),
                 ],
               ),
-            ),
+            ],
           ),
-        );
-      },
+        ),
+        Expanded(
+          child: filtradas.isEmpty
+              ? const Center(
+                  child: Text('No se encontraron ventas con estos filtros'),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: filtradas.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final venta = filtradas[index];
+                    return Card(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => _mostrarDetalle(context, venta),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Venta ${venta.id.toString().padLeft(5, '0')}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
+                                    ),
+                                  ),
+                                  _EstadoVentaChip(venta: venta),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                DateFormat('dd/MM/yyyy · HH:mm')
+                                    .format(venta.fechaVenta),
+                              ),
+                              if (venta.cliente != null)
+                                Text('Cliente: ${venta.cliente}'),
+                              const SizedBox(height: 8),
+                              for (final linea in venta.detalles.take(3))
+                                Text(
+                                  '${linea.cantidad} × ${linea.productoNombre} · \$${linea.subtotal.toStringAsFixed(2)}',
+                                ),
+                              if (venta.detalles.length > 3)
+                                Text(
+                                  '+ ${venta.detalles.length - 3} productos más',
+                                ),
+                              const Divider(height: 18),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Total: \$${venta.total.toStringAsFixed(2)}',
+                                    ),
+                                  ),
+                                  Text(
+                                    'Saldo: \$${venta.saldoPendiente.toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: venta.saldoPendiente > 0
+                                          ? Theme.of(context).colorScheme.error
+                                          : AppColors.primario.c500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 
@@ -609,7 +735,11 @@ class _HistorialVentasTab extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: Text('${linea.cantidad} × ${linea.productoNombre}')),
+                        Expanded(
+                          child: Text(
+                            '${linea.cantidad} × ${linea.productoNombre}',
+                          ),
+                        ),
                         Text('\$${linea.subtotal.toStringAsFixed(2)}'),
                       ],
                     ),
@@ -617,7 +747,9 @@ class _HistorialVentasTab extends StatelessWidget {
                 const Divider(height: 16),
                 Text('Total: \$${venta.total.toStringAsFixed(2)}'),
                 Text('Pagado: \$${venta.pagado.toStringAsFixed(2)}'),
-                Text('Saldo pendiente: \$${venta.saldoPendiente.toStringAsFixed(2)}'),
+                Text(
+                  'Saldo pendiente: \$${venta.saldoPendiente.toStringAsFixed(2)}',
+                ),
                 if (venta.estaAnulada) ...[
                   const SizedBox(height: 8),
                   Text(
@@ -631,14 +763,21 @@ class _HistorialVentasTab extends StatelessWidget {
                     Text('Motivo: ${venta.motivoAnulacion}'),
                 ],
                 if (venta.credito && venta.fechaPagoEsperada != null)
-                  Text('Fecha estimada de pago: ${DateFormat('dd/MM/yyyy').format(venta.fechaPagoEsperada!)}'),
+                  Text(
+                    'Fecha estimada de pago: ${DateFormat('dd/MM/yyyy').format(venta.fechaPagoEsperada!)}',
+                  ),
                 const SizedBox(height: 12),
-                Text('Historial de abonos', style: Theme.of(dialogContext).textTheme.titleSmall),
+                Text(
+                  'Historial de abonos',
+                  style: Theme.of(dialogContext).textTheme.titleSmall,
+                ),
                 if (venta.pagos.isEmpty)
                   const Text('Sin abonos registrados')
                 else
                   for (final pago in venta.pagos)
-                    Text('${DateFormat('dd/MM/yyyy').format(pago.fechaPago)} · ${_metodoNombre(pago.metodo)} · \$${pago.monto.toStringAsFixed(2)}'),
+                    Text(
+                      '${DateFormat('dd/MM/yyyy').format(pago.fechaPago)} · ${_metodoNombre(pago.metodo)} · \$${pago.monto.toStringAsFixed(2)}',
+                    ),
               ],
             ),
           ),
@@ -766,13 +905,18 @@ class _HistorialVentasTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Folio de venta ${venta.id.toString().padLeft(5, '0')}'),
-                if (venta.cliente != null) Text('Cliente responsable ${venta.cliente}'),
-                Text('Saldo pendiente \$${venta.saldoPendiente.toStringAsFixed(2)}'),
+                if (venta.cliente != null)
+                  Text('Cliente responsable ${venta.cliente}'),
+                Text(
+                  'Saldo pendiente \$${venta.saldoPendiente.toStringAsFixed(2)}',
+                ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: montoController,
                   enabled: !liquidar,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'Monto a abonar *',
                     prefixText: '\$ ',
@@ -783,7 +927,8 @@ class _HistorialVentasTab extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Liquidar deuda'),
                   value: liquidar,
-                  onChanged: (value) => setDialogState(() => liquidar = value ?? false),
+                  onChanged: (value) =>
+                      setDialogState(() => liquidar = value ?? false),
                 ),
                 const Text('Método de pago'),
                 const SizedBox(height: 6),
@@ -804,7 +949,9 @@ class _HistorialVentasTab extends StatelessWidget {
                 final monto = liquidar
                     ? venta.saldoPendiente
                     : double.tryParse(montoController.text.trim());
-                if (monto == null || monto <= 0 || monto > venta.saldoPendiente) {
+                if (monto == null ||
+                    monto <= 0 ||
+                    monto > venta.saldoPendiente) {
                   AppToast.show(
                     dialogContext,
                     variant: ToastType.warning,
@@ -823,7 +970,8 @@ class _HistorialVentasTab extends StatelessWidget {
                   AppToast.show(
                     dialogContext,
                     variant: ToastType.error,
-                    title: vm.errorMessage ?? 'No fue posible registrar el abono',
+                    title:
+                        vm.errorMessage ?? 'No fue posible registrar el abono',
                   );
                   return;
                 }
@@ -896,36 +1044,36 @@ class _TotalBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-        top: false,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: AppColors.border)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('Total'),
-                    Text(
-                      '\$${total.toStringAsFixed(2)} MXN',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ],
+    top: false,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Total'),
+                Text(
+                  '\$${total.toStringAsFixed(2)} MXN',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-              ),
-              FilledButton(
-                onPressed: enabled ? onPressed : null,
-                child: Text(label),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      );
+          FilledButton(
+            onPressed: enabled ? onPressed : null,
+            child: Text(label),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _CantidadControl extends StatelessWidget {
@@ -941,23 +1089,23 @@ class _CantidadControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Quitar una unidad',
-            onPressed: onMenos,
-            icon: const Icon(Icons.remove_circle_outline),
-          ),
-          Text('$cantidad'),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Agregar una unidad',
-            onPressed: onMas,
-            icon: const Icon(Icons.add_circle_outline),
-          ),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      IconButton(
+        visualDensity: VisualDensity.compact,
+        tooltip: 'Quitar una unidad',
+        onPressed: onMenos,
+        icon: const Icon(Icons.remove_circle_outline),
+      ),
+      Text('$cantidad'),
+      IconButton(
+        visualDensity: VisualDensity.compact,
+        tooltip: 'Agregar una unidad',
+        onPressed: onMas,
+        icon: const Icon(Icons.add_circle_outline),
+      ),
+    ],
+  );
 }
 
 class _SelectorMetodo extends StatelessWidget {
@@ -968,21 +1116,21 @@ class _SelectorMetodo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          for (final metodo in MetodoPago.values)
-            ChoiceChip(
-              label: Text(_metodoNombre(metodo)),
-              selected: value == metodo,
-              onSelected: (_) => onChanged(metodo),
-            ),
-        ],
-      );
+    spacing: 8,
+    runSpacing: 4,
+    children: [
+      for (final metodo in MetodoPago.values)
+        ChoiceChip(
+          label: Text(_metodoNombre(metodo)),
+          selected: value == metodo,
+          onSelected: (_) => onChanged(metodo),
+        ),
+    ],
+  );
 }
 
 String _metodoNombre(MetodoPago metodo) => switch (metodo) {
-      MetodoPago.M_EFECTIVO => 'Efectivo',
-      MetodoPago.M_TARJETA => 'Tarjeta',
-      MetodoPago.M_TRANSFERENCIA => 'Transferencia',
-    };
+  MetodoPago.M_EFECTIVO => 'Efectivo',
+  MetodoPago.M_TARJETA => 'Tarjeta',
+  MetodoPago.M_TRANSFERENCIA => 'Transferencia',
+};

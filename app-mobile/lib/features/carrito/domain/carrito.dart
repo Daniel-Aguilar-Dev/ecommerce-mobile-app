@@ -62,7 +62,8 @@ class CarritoItem {
   }
 
   static ProductoPublic _productoFromJson(Map<String, dynamic> json) {
-    CategoriaPublicResponseDto cat = CategoriaPublicResponseDto.fromJson(json["categoria"]);
+    final categoriaJson = Map<String, dynamic>.from(json['categoria'] as Map);
+    final cat = CategoriaPublicResponseDto.fromJson(categoriaJson);
     return ProductoPublic(
       id: json['id'] as int,
       nombre: json['nombre'] as String,
