@@ -30,6 +30,15 @@
         <java.version>21</java.version>
     </properties>
     <dependencies>
+        <!-- Flyway usa la conexión administrativa; la API usa otra cuenta CRUD. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
