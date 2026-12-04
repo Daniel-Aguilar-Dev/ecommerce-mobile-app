@@ -29,7 +29,7 @@ public class Entrada {
     @Column(name = "fecha_entrada", nullable = false)
     private LocalDateTime fechaEntrada;
 
-    @Column(name = "proveedor", nullable = false, length = 120)
+    @Column(name = "proveedor", length = 120)
     private String proveedor;
 
     @OneToMany(mappedBy = "entrada", cascade = CascadeType.ALL)

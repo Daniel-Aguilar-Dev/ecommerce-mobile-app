@@ -49,7 +49,8 @@ public class EntradaService {
         Entrada entrada = new Entrada();
         entrada.setUsuario(usuario);
         entrada.setFechaEntrada(request.fechaEntrada());
-        entrada.setProveedor(request.proveedor().trim());
+        entrada.setProveedor(request.proveedor() == null || request.proveedor().isBlank()
+                ? null : request.proveedor().trim());
 
         for (DetalleEntradaRequest item : request.detalles()) {
             // Bloquea el producto y actualiza stock y costo promedio ponderado.
@@ -93,13 +94,14 @@ public class EntradaService {
     }
 
     private EntradaResponse toResponse(Entrada entrada) {
+        boolean ocultarCosto = SecurityUtils.tieneRol("EMPLEADO");
         List<EntradaResponse.DetalleResponse> detalles = entrada.getDetalles().stream()
                 .map(detalle -> new EntradaResponse.DetalleResponse(
                         detalle.getId(),
                         detalle.getProducto().getId(),
                         detalle.getProducto().getNombre(),
                         detalle.getCantidad(),
-                        detalle.getPrecioUnitario(),
+                        ocultarCosto ? null : detalle.getPrecioUnitario(),
                         detalle.getPrecioVenta()))
                 .toList();
         return new EntradaResponse(
