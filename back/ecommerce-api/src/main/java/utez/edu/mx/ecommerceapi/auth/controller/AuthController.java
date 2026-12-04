@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,6 +19,8 @@ import utez.edu.mx.ecommerceapi.auth.dto.RefreshTokenRequest;
 import utez.edu.mx.ecommerceapi.auth.dto.RegistroRequest;
 import utez.edu.mx.ecommerceapi.auth.dto.RegistroResponse;
 import utez.edu.mx.ecommerceapi.auth.dto.CambioContrasenaRequest;
+import utez.edu.mx.ecommerceapi.auth.dto.PerfilRequest;
+import utez.edu.mx.ecommerceapi.auth.dto.PerfilResponse;
 import utez.edu.mx.ecommerceapi.auth.service.AuthService;
 import utez.edu.mx.ecommerceapi.shared.response.ApiResponse;
 
@@ -70,5 +73,17 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> cambiarContrasena(@Valid @RequestBody CambioContrasenaRequest request) {
         authService.cambiarContrasena(request);
         return ResponseEntity.ok(ApiResponse.ok("Contraseña actualizada correctamente"));
+    }
+
+    @Operation(summary = "Consulta el perfil del usuario autenticado")
+    @GetMapping("/perfil")
+    public ResponseEntity<ApiResponse<PerfilResponse>> obtenerPerfil() {
+        return ResponseEntity.ok(ApiResponse.ok("Perfil obtenido", authService.obtenerPerfil()));
+    }
+
+    @Operation(summary = "Actualiza los datos de contacto del usuario autenticado")
+    @PutMapping("/perfil")
+    public ResponseEntity<ApiResponse<PerfilResponse>> actualizarPerfil(@Valid @RequestBody PerfilRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("Perfil actualizado correctamente", authService.actualizarPerfil(request)));
     }
 }

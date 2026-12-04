@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ecommerce_app/core/network/api_exception.dart';
 import 'package:ecommerce_app/features/auth/domain/auth_repository.dart';
 import 'package:ecommerce_app/features/auth/domain/auth_session.dart';
+import 'package:ecommerce_app/features/auth/domain/auth_user.dart';
 
 // La API del constructor conserva nombres públicos descriptivos.
 // ignore_for_file: prefer_initializing_formals
@@ -105,6 +106,30 @@ class AuthViewModel extends ChangeNotifier {
       _status = AuthStatus.unauthenticated;
       _terminarOperacion();
     }
+  }
+
+  void actualizarDatosPerfil({
+    required String nombre,
+    required String apellidos,
+    required String correo,
+    required String telefono,
+  }) {
+    final sesion = _session;
+    if (sesion == null) return;
+    _session = AuthSession(
+      tokenType: sesion.tokenType,
+      token: sesion.token,
+      refreshToken: sesion.refreshToken,
+      usuario: AuthUser(
+        id: sesion.usuario.id,
+        nombre: nombre,
+        apellidos: apellidos,
+        correo: correo,
+        telefono: telefono,
+        rol: sesion.usuario.rol,
+      ),
+    );
+    notifyListeners();
   }
 
   /// Llamado por el cliente HTTP cuando el refresh falla y borra credenciales.

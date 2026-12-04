@@ -17,6 +17,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     boolean existsByTelefono(String telefono);
 
+    boolean existsByTelefonoAndIdNot(String telefono, Long id);
+
     @Query("select u from Usuario u join fetch u.rol where " +
             "(:rol is null or u.rol.nombreRol = :rol) and " +
             "(:query is null or lower(concat(u.nombre, ' ', u.apellidos)) like lower(concat('%', :query, '%')) " +

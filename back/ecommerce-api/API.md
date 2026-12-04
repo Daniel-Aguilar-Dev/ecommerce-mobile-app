@@ -108,6 +108,7 @@ public class ProductoController {
 | --- | --- |
 | Swagger/OpenAPI, login, registro, refresh y logout | Público; logout y refresh validan el refresh token recibido. |
 | `/api/v1/productos/public/**`, `/api/v1/categorias/public/**` | Público, para consulta de catálogo y validación pública de stock. |
+| `GET/PUT /api/v1/auth/perfil`, `PUT /api/v1/auth/contrasena` | Cualquier usuario autenticado (`CLIENTE`, `EMPLEADO` o `ADMINISTRADOR`); el perfil solo modifica datos de contacto y la contraseña requiere el flujo separado. |
 | `/api/v1/productos/**` fuera de `/public/**` | `EMPLEADO` o `ADMINISTRADOR`. |
 | `GET /api/v1/categorias`, `GET /api/v1/categorias/{id}`, `POST /api/v1/categorias` | `EMPLEADO` o `ADMINISTRADOR`. |
 | `PATCH /api/v1/categorias/{id}`, `DELETE /api/v1/categorias/{id}`, `/api/v1/usuarios/**` | Solo `ADMINISTRADOR`. |

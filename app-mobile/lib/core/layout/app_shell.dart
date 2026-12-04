@@ -106,14 +106,13 @@ List<NavItem> listCliente = [
   NavItem('Pedidos', LucideIcons.package, const PedidosPage(), "Tus pedidos", soloActiva: true),
   NavItem('Carrito', LucideIcons.shoppingCart, const CarritoPage(), "Tu carrito"),
   NavItem('Pagos', LucideIcons.banknote, const PagosPage(), "Pagos pendientes"),
-  NavItem('Cuenta', LucideIcons.user, const ProfileScreen(), "Cuenta"),
+  NavItem('Cuenta', LucideIcons.user, const ProfileScreen(), "Cuenta", soloActiva: true),
 ];
 
 List<NavItem> listEmpleado = [
-  NavItem('Inicio', LucideIcons.home, const Text("Inicio"), "Inicio"),
+  NavItem('Inicio', LucideIcons.home, const ProductosPage(), "Inicio"),
   NavItem('Pedidos', LucideIcons.clipboardList, const PedidosPage(), "Pedidos", soloActiva: true),
   NavItem('Escanear', LucideIcons.scanBox, EscanearProductoPageOne(), "Escanear producto", soloActiva: true),
-  NavItem('Inventario', LucideIcons.packageOpen, const ProductosPage(), "Inventario"),
   NavItem('Ventas', LucideIcons.chartColumn, const VentasPage(), "Ventas"),
   NavItem('Pagos', LucideIcons.wallet, const PagosPage(), "Pagos pendientes"),
 ];
