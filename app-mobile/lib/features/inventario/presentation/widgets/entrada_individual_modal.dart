@@ -1,3 +1,4 @@
+import 'package:ecommerce_app/core/ui/app_toast.dart';
 import 'package:ecommerce_app/core/theme/colors.dart';
 import 'package:ecommerce_app/features/inventario/domain/entrada_repository.dart';
 import 'package:ecommerce_app/features/inventario/presentation/viewmodel/entrada_view_model.dart';
@@ -61,7 +62,6 @@ class _FormularioEntradaState extends State<_FormularioEntrada> {
       initialDate: _fecha,
       firstDate: DateTime(2000),
       lastDate: DateUtils.dateOnly(DateTime.now()),
-      locale: const Locale('es', 'MX'),
     );
     if (fecha != null && mounted) setState(() => _fecha = fecha);
   }
@@ -70,7 +70,6 @@ class _FormularioEntradaState extends State<_FormularioEntrada> {
     if (!_formKey.currentState!.validate()) return;
     final vm = context.read<EntradaViewModel>();
     vm.limpiarMensajes();
-    final messenger = ScaffoldMessenger.of(context);
     final guardado = await vm.registrar(
       productoId: widget.producto.id,
       cantidad: int.parse(_cantidad.text.trim()),
@@ -81,16 +80,18 @@ class _FormularioEntradaState extends State<_FormularioEntrada> {
     );
     if (!mounted) return;
     if (guardado) {
-      Navigator.of(context).pop(true);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Entrada registrada correctamente')),
+      AppToast.show(
+        context,
+        variant: ToastType.success,
+        title: 'Entrada registrada correctamente',
       );
+      Navigator.of(context).pop(true);
     } else if (vm.error != null) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(vm.error!),
-          backgroundColor: AppColors.error.main,
-        ),
+      AppToast.show(
+        context,
+        variant: ToastType.error,
+        title: 'No se pudo registrar la entrada',
+        message: vm.error!,
       );
     }
   }
@@ -288,6 +289,10 @@ class _FormularioEntradaState extends State<_FormularioEntrada> {
 
   InputDecoration _decoration({String? hint}) => InputDecoration(
     hintText: hint,
+    hintStyle: const TextStyle(
+      color: Color(0xFF98A2B3),
+      fontStyle: FontStyle.italic,
+    ),
     isDense: true,
     contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),

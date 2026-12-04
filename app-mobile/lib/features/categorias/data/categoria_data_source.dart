@@ -182,6 +182,9 @@ class CategoriaDataSource {
       "$_privatePath/$id",
     );
 
-    return responseJson["message"];
+    final message = responseJson['message'];
+    return message is String && message.isNotEmpty
+        ? message
+        : 'Categoría eliminada correctamente';
   }
 }

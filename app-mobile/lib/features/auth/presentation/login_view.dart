@@ -1,3 +1,4 @@
+import 'package:ecommerce_app/core/ui/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -48,10 +49,11 @@ class _LoginViewState extends State<LoginView> {
     ).push<bool>(MaterialPageRoute<bool>(builder: (_) => const RegisterView()));
     if (!mounted || cuentaCreada != true) return;
     context.read<AuthViewModel>().limpiarMensajes();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Cuenta creada. Ahora puedes iniciar sesión.'),
-      ),
+    AppToast.show(
+      context,
+      variant: ToastType.success,
+      title: 'Cuenta creada',
+      message: 'Ahora puedes iniciar sesión.',
     );
   }
 

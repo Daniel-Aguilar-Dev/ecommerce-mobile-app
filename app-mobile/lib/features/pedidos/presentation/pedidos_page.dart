@@ -1,4 +1,5 @@
 import 'package:ecommerce_app/core/layout/escaner_page.dart';
+import 'package:ecommerce_app/core/ui/app_toast.dart';
 import 'package:ecommerce_app/features/auth/presentation/auth_view_model.dart';
 import 'package:ecommerce_app/features/pedidos/domain/pedido_estado.dart';
 import 'package:ecommerce_app/features/pedidos/domain/pedido_public.dart';
@@ -122,21 +123,25 @@ class _PedidosPageState extends State<PedidosPage> {
     if (entregado == null) {
       _mostrarError(vm.errorMessage ?? 'No se pudo completar la entrega.');
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Pedido ${entregado.textPedido} entregado. '
-            '${entregado.ventaId == null ? 'Venta registrada.' : 'Venta #${entregado.ventaId} registrada.'}',
-          ),
-        ),
+      AppToast.show(
+        context,
+        variant: ToastType.success,
+        title: 'Pedido ${entregado.textPedido} entregado',
+        message: entregado.ventaId == null
+            ? 'Venta registrada.'
+            : 'Venta #${entregado.ventaId} registrada.',
       );
       await _cargar(context);
     }
   }
 
   void _mostrarError(String mensaje) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(mensaje)));
+    AppToast.show(
+      context,
+      variant: ToastType.error,
+      title: 'No se pudo completar la acción',
+      message: mensaje,
+    );
   }
 
   @override

@@ -223,7 +223,7 @@ class _CategoriasViewState extends State<_CategoriasView> {
 
     if (vm.errorObjList != null)
       return StatusView.byApiException(
-        exception: vm.errorObj!,
+        exception: vm.errorObjList!,
         onRetry: vm.cargar,
       );
 

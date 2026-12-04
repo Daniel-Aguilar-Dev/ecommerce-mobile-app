@@ -78,7 +78,6 @@ class _HistorialEntradasProductoState extends State<HistorialEntradasProducto> {
       initialDate: inicio ? (_desde ?? hoy) : (_hasta ?? hoy),
       firstDate: DateTime(2020),
       lastDate: hoy,
-      locale: const Locale('es', 'MX'),
       helpText: inicio ? 'Fecha inicial' : 'Fecha final',
     );
     if (seleccionada == null || !mounted) return;

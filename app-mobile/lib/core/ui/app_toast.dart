@@ -39,7 +39,7 @@ class AppToast {
     };
 
     final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
+    messenger.removeCurrentSnackBar();
     
     messenger.showSnackBar(
       SnackBar(
@@ -56,9 +56,10 @@ class AppToast {
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        padding: .symmetric(horizontal: 16),
-        behavior: SnackBarBehavior.fixed,
-        //margin: const EdgeInsets.all(16),
+        padding: .symmetric(horizontal: 16, vertical: 8),
+        duration: duration,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(0, 0, 0, 12),
         dismissDirection: DismissDirection.horizontal,
       )
     );

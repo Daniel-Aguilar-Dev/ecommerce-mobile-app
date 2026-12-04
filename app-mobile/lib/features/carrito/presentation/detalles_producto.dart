@@ -310,6 +310,7 @@ class _DetallesViewState extends State<_DetallesView> {
                                 prod,
                                 cantidad,
                               );
+                              if (!context.mounted) return;
                               if (vm.errorMessage != null) {
                                 setState(() {
                                   cantidad = 1;

@@ -103,7 +103,7 @@ class NavItem {
 
 List<NavItem> listCliente = [
   NavItem('Inicio', LucideIcons.home, const MainMenu(), "¿Qué necesitas hoy?"),
-  NavItem('Pedidos', LucideIcons.package, const PedidosPage(), "Tus pedidos"),
+  NavItem('Pedidos', LucideIcons.package, const PedidosPage(), "Tus pedidos", soloActiva: true),
   NavItem('Carrito', LucideIcons.shoppingCart, const CarritoPage(), "Tu carrito"),
   NavItem('Pagos', LucideIcons.banknote, const PagosPage(), "Pagos pendientes"),
   NavItem('Cuenta', LucideIcons.user, const ProfileScreen(), "Cuenta"),
@@ -111,7 +111,7 @@ List<NavItem> listCliente = [
 
 List<NavItem> listEmpleado = [
   NavItem('Inicio', LucideIcons.home, const Text("Inicio"), "Inicio"),
-  NavItem('Pedidos', LucideIcons.clipboardList, const PedidosPage(), "Pedidos"),
+  NavItem('Pedidos', LucideIcons.clipboardList, const PedidosPage(), "Pedidos", soloActiva: true),
   NavItem('Escanear', LucideIcons.scanBox, EscanearProductoPageOne(), "Escanear producto", soloActiva: true),
   NavItem('Inventario', LucideIcons.packageOpen, const ProductosPage(), "Inventario"),
   NavItem('Ventas', LucideIcons.chartColumn, const VentasPage(), "Ventas"),
@@ -121,7 +121,7 @@ List<NavItem> listEmpleado = [
 List<NavItem> listAdmin = [
   NavItem('Dashboard', LucideIcons.layoutDashboard, const DashboardPage(), "Estadísticas y reportes"),
   NavItem('Usuarios', LucideIcons.userRoundGroup, const UsuariosPage(), "Usuarios"),
-  NavItem('Pedidos', LucideIcons.clipboardList, const PedidosPage(), "Pedidos"),
+  NavItem('Pedidos', LucideIcons.clipboardList, const PedidosPage(), "Pedidos", soloActiva: true),
   NavItem('Productos', LucideIcons.carton, const ProductosPage(), "Productos"),
   NavItem('Categorías', LucideIcons.tags, const CategoriasPage(), "Categorías"),
   NavItem('Ventas', LucideIcons.fileChartColumn, const VentasPage(), "Ventas"),
