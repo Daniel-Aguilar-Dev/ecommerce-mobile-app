@@ -110,10 +110,9 @@ List<NavItem> listCliente = [
 ];
 
 List<NavItem> listEmpleado = [
-  NavItem('Inicio', LucideIcons.home, const Text("Inicio"), "Inicio"),
+  NavItem('Inicio', LucideIcons.home, const ProductosPage(), "Inicio"),
   NavItem('Pedidos', LucideIcons.clipboardList, const PedidosPage(), "Pedidos", soloActiva: true),
   NavItem('Escanear', LucideIcons.scanBox, EscanearProductoPageOne(), "Escanear producto", soloActiva: true),
-  NavItem('Inventario', LucideIcons.packageOpen, const ProductosPage(), "Inventario"),
   NavItem('Ventas', LucideIcons.chartColumn, const VentasPage(), "Ventas"),
   NavItem('Pagos', LucideIcons.wallet, const PagosPage(), "Pagos pendientes"),
 ];
