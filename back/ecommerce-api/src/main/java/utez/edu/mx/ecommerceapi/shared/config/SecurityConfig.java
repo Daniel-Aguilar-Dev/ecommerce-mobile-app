@@ -53,6 +53,8 @@ public class SecurityConfig {
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.PUT, "/api/v1/auth/contrasena")
                                                 .hasAnyRole("CLIENTE", "EMPLEADO", "ADMINISTRADOR")
+                                                .requestMatchers("/api/v1/auth/perfil")
+                                                .hasAnyRole("CLIENTE", "EMPLEADO", "ADMINISTRADOR")
                                                 .requestMatchers("/api/v1/usuarios/**")
                                                 .hasRole("ADMINISTRADOR")
                                                 .requestMatchers("/api/v1/reportes/**")

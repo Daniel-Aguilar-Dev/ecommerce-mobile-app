@@ -106,7 +106,7 @@ List<NavItem> listCliente = [
   NavItem('Pedidos', LucideIcons.package, const PedidosPage(), "Tus pedidos", soloActiva: true),
   NavItem('Carrito', LucideIcons.shoppingCart, const CarritoPage(), "Tu carrito"),
   NavItem('Pagos', LucideIcons.banknote, const PagosPage(), "Pagos pendientes"),
-  NavItem('Cuenta', LucideIcons.user, const ProfileScreen(), "Cuenta"),
+  NavItem('Cuenta', LucideIcons.user, const ProfileScreen(), "Cuenta", soloActiva: true),
 ];
 
 List<NavItem> listEmpleado = [

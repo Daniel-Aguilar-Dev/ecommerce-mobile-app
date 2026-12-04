@@ -10,6 +10,8 @@ import utez.edu.mx.ecommerceapi.auth.dto.RefreshTokenRequest;
 import utez.edu.mx.ecommerceapi.auth.dto.RegistroRequest;
 import utez.edu.mx.ecommerceapi.auth.dto.RegistroResponse;
 import utez.edu.mx.ecommerceapi.auth.dto.CambioContrasenaRequest;
+import utez.edu.mx.ecommerceapi.auth.dto.PerfilRequest;
+import utez.edu.mx.ecommerceapi.auth.dto.PerfilResponse;
 import utez.edu.mx.ecommerceapi.auth.security.JwtService;
 import utez.edu.mx.ecommerceapi.shared.exception.BusinessException;
 import utez.edu.mx.ecommerceapi.shared.exception.ErrorCode;
@@ -140,6 +142,44 @@ public class AuthService {
         if (passwordEncoder.matches(request.contrasenaNueva(), usuario.getContrasena()))
             throw new BusinessException(ErrorCode.VALIDACION_FALLIDA, "La contraseña nueva debe ser diferente");
         usuario.setContrasena(passwordEncoder.encode(request.contrasenaNueva()));
+    }
+
+    @Transactional(readOnly = true)
+    public PerfilResponse obtenerPerfil() {
+        Usuario usuario = usuarioActual();
+        return perfil(usuario);
+    }
+
+    @Transactional
+    public PerfilResponse actualizarPerfil(PerfilRequest request) {
+        Usuario usuario = usuarioActual();
+        if (!usuario.isStatus())
+            throw new BusinessException(ErrorCode.USUARIO_DESACTIVADO, "El usuario está desactivado");
+
+        String correo = request.correo().trim().toLowerCase(Locale.ROOT);
+        String telefono = request.telefono().trim();
+        boolean correoDeOtroUsuario = usuarioRepository.findByCorreoIgnoreCase(correo)
+                .filter(existente -> !existente.getId().equals(usuario.getId()))
+                .isPresent();
+        if (correoDeOtroUsuario || usuarioRepository.existsByTelefonoAndIdNot(telefono, usuario.getId()))
+            throw new BusinessException(ErrorCode.DATO_DUPLICADO, "El correo o teléfono ya está registrado");
+
+        usuario.setNombre(request.nombre().trim());
+        usuario.setApellidos(request.apellidos().trim());
+        usuario.setCorreo(correo);
+        usuario.setTelefono(telefono);
+        return perfil(usuario);
+    }
+
+    private Usuario usuarioActual() {
+        Long id = SecurityUtils.usuarioActualId();
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", id));
+    }
+
+    private PerfilResponse perfil(Usuario usuario) {
+        return new PerfilResponse(usuario.getId(), usuario.getNombre(), usuario.getApellidos(),
+                usuario.getCorreo(), usuario.getTelefono());
     }
 
     private LoginResponse crearRespuestaTokens(
