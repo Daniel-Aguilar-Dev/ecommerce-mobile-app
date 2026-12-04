@@ -17,6 +17,7 @@ class PedidoPublic {
     this.createdAt,
     this.ventaId,
     this.entregable = false,
+    this.historialEstados = const [],
   });
 
   final int id;
@@ -34,6 +35,23 @@ class PedidoPublic {
   final DateTime? createdAt;
   final int? ventaId;
   final bool entregable;
+  final List<PedidoCambioEstado> historialEstados;
+}
+
+class PedidoCambioEstado {
+  const PedidoCambioEstado({
+    required this.estado,
+    required this.fecha,
+    this.usuarioId,
+    this.usuarioNombre,
+    this.motivo,
+  });
+
+  final String estado;
+  final DateTime? fecha;
+  final int? usuarioId;
+  final String? usuarioNombre;
+  final String? motivo;
 }
 
 class PedidoItem {

@@ -243,16 +243,16 @@ class DeleteCategoriaDialog extends StatelessWidget {
             label: 'Eliminar',
             isLoading: viewModel.isLoading,
             onPressed: () async {
-              await viewModel.borrar(categoria.id);
+              final eliminada = await viewModel.borrar(categoria.id);
               if(context.mounted) {
                 Navigator.pop(context);
 
-                if (viewModel.successMessage != null) {
+                if (eliminada && viewModel.successMessage != null) {
                   AppToast.show(context, variant: ToastType.success,
                       title: "¡Éxito!",
                       message: viewModel.successMessage);
                 }
-                if (viewModel.errorMessage != null) {
+                if (!eliminada && viewModel.errorMessage != null) {
                   AppToast.show(context, variant: ToastType.error,
                       title: "¡Error!",
                       message: viewModel.errorMessage);

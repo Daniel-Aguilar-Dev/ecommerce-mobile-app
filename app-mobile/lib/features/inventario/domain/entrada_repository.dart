@@ -10,5 +10,9 @@ abstract interface class EntradaRepository {
     required DateTime fecha,
   });
 
-  Future<List<Entrada>> historialProducto(int productoId);
+  Future<List<Entrada>> historialProducto(
+    int productoId, {
+    DateTime? desde,
+    DateTime? hasta,
+  });
 }

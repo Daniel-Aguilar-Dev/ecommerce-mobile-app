@@ -5,6 +5,8 @@ import lombok.Data;
 import utez.edu.mx.ecommerceapi.carrito.dto.CarritoDto;
 import utez.edu.mx.ecommerceapi.pedidos.entity.Pedido;
 import utez.edu.mx.ecommerceapi.pedidos.entity.PedidoEstadoEnum;
+import utez.edu.mx.ecommerceapi.pedidos.entity.PedidoCambioEstado;
+import java.util.List;
 
 import java.math.BigDecimal;
 import java.sql.Time;
@@ -42,6 +44,15 @@ public class PedidoPublicDto {
 
     /** El cliente debe ver cuando creó el pedido */
     private LocalDateTime createdAt;
+    private List<CambioEstadoDto> historialEstados;
+
+    public record CambioEstadoDto(String estado, Long usuarioId, String usuarioNombre,
+            String motivo, LocalDateTime fecha) {
+        public static CambioEstadoDto fromEntity(PedidoCambioEstado cambio) {
+            return new CambioEstadoDto(cambio.getEstado(), cambio.getUsuarioId(),
+                    cambio.getUsuarioNombre(), cambio.getMotivo(), cambio.getFecha());
+        }
+    }
 
     /** Vista del personal: sin código QR. */
     public static PedidoPublicDto fromEntity(Pedido pedido) {

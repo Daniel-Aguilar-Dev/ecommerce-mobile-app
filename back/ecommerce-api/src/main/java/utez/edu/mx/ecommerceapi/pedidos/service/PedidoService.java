@@ -12,6 +12,8 @@ import utez.edu.mx.ecommerceapi.pedidos.entity.Pedido;
 import utez.edu.mx.ecommerceapi.pedidos.entity.PedidoEstadoEnum;
 import utez.edu.mx.ecommerceapi.pedidos.entity.PedidoSecuencia;
 import utez.edu.mx.ecommerceapi.pedidos.repository.PedidoRepository;
+import utez.edu.mx.ecommerceapi.pedidos.repository.PedidoCambioEstadoRepository;
+import utez.edu.mx.ecommerceapi.pedidos.entity.PedidoCambioEstado;
 import utez.edu.mx.ecommerceapi.pedidos.repository.PedidoSecuenciaRepository;
 import utez.edu.mx.ecommerceapi.pedidos.service.VentaPedidoPort.LineaVentaPedido;
 import utez.edu.mx.ecommerceapi.pedidos.sse.PedidoCreadoEvent;
@@ -44,6 +46,9 @@ public class PedidoService {
     private PedidoRepository pedidoRepository;
 
     @Autowired
+    private PedidoCambioEstadoRepository cambiosEstado;
+
+    @Autowired
     private PedidoSecuenciaRepository pedidoSecuenciaRepository;
 
     @Autowired
@@ -71,7 +76,7 @@ public class PedidoService {
                 : pedidoRepository.findByClienteAndEstado(clienteId, estado);
 
         return ApiResponse.ok("Pedidos recuperados",
-                pedidos.stream().map(PedidoPublicDto::fromEntityParaCliente).toList());
+                pedidos.stream().map(pedido -> respuesta(pedido, false)).toList());
     }
 
     /**
@@ -84,7 +89,7 @@ public class PedidoService {
                 ? pedidoRepository.findAllByOrderByIdDesc()
                 : pedidoRepository.findByEstadoOrderByIdDesc(estado);
 
-        return ApiResponse.ok("Pedidos recuperados", pedidos.stream().map(PedidoPublicDto::fromEntity).toList());
+        return ApiResponse.ok("Pedidos recuperados", pedidos.stream().map(pedido -> respuesta(pedido, true)).toList());
     }
 
     /** HU-6.11: el CLIENTE solo ve los suyos; el personal ve cualquiera. */
@@ -95,8 +100,7 @@ public class PedidoService {
         if (!esPersonal && !pedido.getCliente().getId().equals(usuarioId))
             throw new RecursoNoEncontradoException("Pedido no encontrado con el id: ", id);
 
-        return ApiResponse.ok("Pedido recuperado",
-                esPersonal ? PedidoPublicDto.fromEntity(pedido) : PedidoPublicDto.fromEntityParaCliente(pedido));
+        return ApiResponse.ok("Pedido recuperado", respuesta(pedido, esPersonal));
     }
 
     /** HU-6.9: identifica el pedido a partir del QR. */
@@ -115,7 +119,7 @@ public class PedidoService {
             default -> "NO_LISTO";
         };
         pedidoEscaneoAuditService.registrar(codigoQr, pedido, resultado);
-        return ApiResponse.ok("Pedido recuperado", PedidoPublicDto.fromEntity(pedido));
+        return ApiResponse.ok("Pedido recuperado", respuesta(pedido, true));
     }
 
     // ======================= CLIENTE =======================
@@ -195,7 +199,8 @@ public class PedidoService {
         eventPublisher.publishEvent(
                 new PedidoCreadoEvent(pedido.getId(), pedido.getEstado(), LocalDateTime.now()));
 
-        return ApiResponse.ok("Pedido registrado correctamente", PedidoPublicDto.fromEntityParaCliente(pedido));
+        registrarCambioEstado(pedido, null);
+        return ApiResponse.ok("Pedido registrado correctamente", respuesta(pedido, false));
     }
 
     /** HU-6.3: solo PED_PENDIENTE, que aún no tiene reserva (nada que liberar). */
@@ -210,6 +215,7 @@ public class PedidoService {
 
         pedido.setEstado(PedidoEstadoEnum.PED_CANCELADO);
         pedidoRepository.save(pedido);
+        registrarCambioEstado(pedido, "Cancelado por el cliente");
         eventPublisher.publishEvent(
                 new PedidoCanceladoEvent(pedido.getId(), pedido.getEstado(), LocalDateTime.now()));
         return ApiResponse.ok("Pedido cancelado correctamente");
@@ -232,7 +238,9 @@ public class PedidoService {
 
         pedido.setResponsable(responsable);
         pedido.setEstado(PedidoEstadoEnum.PED_CONFIRMADO);
-        return ApiResponse.ok("Pedido confirmado", PedidoPublicDto.fromEntity(pedidoRepository.save(pedido)));
+        pedidoRepository.save(pedido);
+        registrarCambioEstado(pedido, null);
+        return ApiResponse.ok("Pedido confirmado", respuesta(pedido, true));
     }
 
     /** HU-6.6: motivo obligatorio; libera la reserva solo si el pedido la tenía. */
@@ -259,9 +267,10 @@ public class PedidoService {
         // La historia de usuario define el estado terminal de rechazo como CANCELADO.
         pedido.setEstado(PedidoEstadoEnum.PED_CANCELADO);
         Pedido rechazado = pedidoRepository.save(pedido);
+        registrarCambioEstado(rechazado, motivo.trim());
         eventPublisher.publishEvent(new PedidoCanceladoEvent(
                 rechazado.getId(), rechazado.getEstado(), LocalDateTime.now()));
-        return ApiResponse.ok("Pedido rechazado", PedidoPublicDto.fromEntity(rechazado));
+        return ApiResponse.ok("Pedido rechazado", respuesta(rechazado, true));
     }
 
     /** HU-6.7 + HU-6.8: la reserva se mantiene; se genera el código opaco del QR. */
@@ -275,7 +284,9 @@ public class PedidoService {
         pedido.setResponsable(responsable);
         if (pedido.getCodigoQr() == null) pedido.setCodigoQr(UUID.randomUUID().toString());
         pedido.setEstado(PedidoEstadoEnum.PED_LISTO);
-        return ApiResponse.ok("Pedido listo para recoger", PedidoPublicDto.fromEntity(pedidoRepository.save(pedido)));
+        pedidoRepository.save(pedido);
+        registrarCambioEstado(pedido, null);
+        return ApiResponse.ok("Pedido listo para recoger", respuesta(pedido, true));
     }
 
     /** HU-6.10 (+ HU-4.3): consume la reserva, crea la venta y los movimientos en una sola transacción. */
@@ -290,7 +301,7 @@ public class PedidoService {
 
         // Idempotente: repetir la entrega no duplica la venta ni vuelve a descontar stock.
         if (pedido.getEstado() == PedidoEstadoEnum.PED_ENTREGADO)
-            return ApiResponse.ok("El pedido ya había sido entregado", PedidoPublicDto.fromEntity(pedido));
+            return ApiResponse.ok("El pedido ya había sido entregado", respuesta(pedido, true));
 
         exigirEstado(pedido, PedidoEstadoEnum.PED_LISTO, "El pedido no está listo para recoger");
 
@@ -307,7 +318,9 @@ public class PedidoService {
         pedido.setFechaEntrega(LocalDateTime.now());
         pedido.setResponsable(responsable);
         pedido.setEstado(PedidoEstadoEnum.PED_ENTREGADO);
-        return ApiResponse.ok("Pedido entregado", PedidoPublicDto.fromEntity(pedidoRepository.save(pedido)));
+        pedidoRepository.save(pedido);
+        registrarCambioEstado(pedido, null);
+        return ApiResponse.ok("Pedido entregado", respuesta(pedido, true));
     }
 
     /** La entrega por el flujo de cliente requiere presentar el QR leído por personal. */
@@ -331,6 +344,30 @@ public class PedidoService {
      * */
 
     private record LineaAgrupada(Long productoId, int cantidad, BigDecimal precio) {}
+
+    private PedidoPublicDto respuesta(Pedido pedido, boolean esPersonal) {
+        PedidoPublicDto dto = esPersonal
+                ? PedidoPublicDto.fromEntity(pedido)
+                : PedidoPublicDto.fromEntityParaCliente(pedido);
+        dto.setHistorialEstados(cambiosEstado.findAllByPedidoIdOrderByFechaAscIdAsc(pedido.getId())
+                .stream().map(PedidoPublicDto.CambioEstadoDto::fromEntity).toList());
+        return dto;
+    }
+
+    private void registrarCambioEstado(Pedido pedido, String motivo) {
+        Long usuarioId = SecurityUtils.usuarioActualIdOpcional().orElse(null);
+        String usuarioNombre = usuarioId == null ? null : usuarioRepository.findById(usuarioId)
+                .map(usuario -> usuario.getNombre() + " " + usuario.getApellidos())
+                .orElse(null);
+        PedidoCambioEstado cambio = new PedidoCambioEstado();
+        cambio.setPedidoId(pedido.getId());
+        cambio.setEstado(pedido.getEstado().name());
+        cambio.setUsuarioId(usuarioId);
+        cambio.setUsuarioNombre(usuarioNombre);
+        cambio.setMotivo(motivo);
+        cambio.setFecha(LocalDateTime.now());
+        cambiosEstado.save(cambio);
+    }
 
     /**
      * Agrupa las líneas por producto y las ordena por id. El orden fijo evita interbloqueos:

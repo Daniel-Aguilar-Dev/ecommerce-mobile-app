@@ -14,10 +14,21 @@ import utez.edu.mx.ecommerceapi.ventas.entity.EstadoVentaEnum;
 import utez.edu.mx.ecommerceapi.pedidos.entity.PedidoEstadoEnum;
 
 public interface VentaRepository extends JpaRepository<Venta, Long> {
+    boolean existsByDetallesProductoId(Long productoId);
     @Query("select distinct v from Venta v join fetch v.responsable left join fetch v.detalles d " +
             "left join fetch v.cliente left join fetch d.producto where (:pedidoId is null or v.pedidoId = :pedidoId) " +
+            "and (:fechaDesde is null or v.fechaVenta >= :fechaDesde) " +
+            "and (:fechaHasta is null or v.fechaVenta < :fechaHasta) " +
+            "and (:responsableId is null or v.responsable.id = :responsableId) " +
+            "and (:productoId is null or exists (select d2.id from DetalleVenta d2 where d2.venta = v and d2.producto.id = :productoId)) " +
+            "and (:origen is null or (:origen = 'DIRECTA' and v.pedidoId is null) or (:origen = 'PEDIDO' and v.pedidoId is not null)) " +
             "order by v.fechaVenta desc")
-    List<Venta> historial(@Param("pedidoId") Long pedidoId);
+    List<Venta> historial(@Param("pedidoId") Long pedidoId,
+            @Param("fechaDesde") LocalDateTime fechaDesde,
+            @Param("fechaHasta") LocalDateTime fechaHasta,
+            @Param("responsableId") Long responsableId,
+            @Param("productoId") Long productoId,
+            @Param("origen") String origen);
 
     @Query("select distinct v from Venta v join fetch v.responsable left join fetch v.detalles d " +
             "left join fetch d.producto where v.id = :id")

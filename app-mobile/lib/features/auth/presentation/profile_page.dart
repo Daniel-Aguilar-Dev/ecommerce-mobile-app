@@ -1,5 +1,6 @@
 import 'package:ecommerce_app/features/auth/domain/role_enum.dart';
 import 'package:ecommerce_app/features/carrito/presentation/viewmodel/carrito_view_model.dart';
+import 'package:ecommerce_app/core/ui/app_toast.dart';
 import 'package:ecommerce_app/core/network/authenticated_api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -44,12 +45,12 @@ class _ProfileScreenState extends State<ProfileScreen>{
       final result = await context.read<AuthenticatedApiClient>().requestJson('PUT', '/api/v1/auth/contrasena', body: {'contrasenaActual': datos[0], 'contrasenaNueva': datos[1]});
       if (!mounted) return;
       if (result['success'] == true) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Contraseña actualizada')));
+        AppToast.show(context, variant: ToastType.success, title: 'Contraseña actualizada');
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message'] as String? ?? 'No se pudo cambiar la contraseña')));
+        AppToast.show(context, variant: ToastType.error, title: 'No se pudo cambiar la contraseña', message: result['message'] as String?);
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+      if (mounted) AppToast.show(context, variant: ToastType.error, title: 'No se pudo cambiar la contraseña', message: e.toString().replaceFirst('Exception: ', ''));
     }
   }
   Future<void> _salir(AuthViewModel authViewModel, CarritoViewModel carritoViewModel) async {

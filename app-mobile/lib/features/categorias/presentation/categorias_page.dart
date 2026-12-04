@@ -16,6 +16,8 @@ import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import 'package:ecommerce_app/core/theme/colors.dart';
+import 'package:ecommerce_app/features/auth/domain/role_enum.dart';
+import 'package:ecommerce_app/features/auth/presentation/auth_view_model.dart';
 
 class CategoriasPage extends StatelessWidget {
   const CategoriasPage({super.key});
@@ -52,14 +54,11 @@ class _CategoriasViewState extends State<_CategoriasView> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () {
       if (!mounted) return;
-      context.read<CategoriaViewModel>().cargar(
-        value.trim(),
-        true
-      );
+      context.read<CategoriaViewModel>().cargar(value.trim(), true);
     });
   }
 
-  void _categoriaBottomSheet(Categoria categoria){
+  void _categoriaBottomSheet(Categoria categoria) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -68,33 +67,36 @@ class _CategoriasViewState extends State<_CategoriasView> {
       enableDrag: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(20),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       clipBehavior: Clip.antiAlias,
       builder: (sheetContext) => BottomSheetContainer(
         children: [
-          Text(categoria.nombre, style: Theme.of(sheetContext).textTheme.titleLarge!.copyWith(fontWeight: FontWeight.bold)),
+          Text(
+            categoria.nombre,
+            style: Theme.of(sheetContext).textTheme.titleLarge!
+                .copyWith(fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 8),
           PressableItem(
             icon: LucideIcons.edit,
             text: "Modificar",
-            onPress: (){
+            onPress: () {
               Navigator.pop(sheetContext);
               _editCategoriaModal(categoria);
             },
           ),
-          if(!categoria.tieneProductos) PressableItem(
-            icon: LucideIcons.trash,
-            text: "Eliminar",
-            onPress: () {
-              Navigator.pop(sheetContext);
-              _deleteCategoriaModal(categoria);
-            },
-          )
-        ]
-      )
+          if (!categoria.tieneProductos)
+            PressableItem(
+              icon: LucideIcons.trash,
+              text: "Eliminar",
+              onPress: () {
+                Navigator.pop(sheetContext);
+                _deleteCategoriaModal(categoria);
+              },
+            ),
+        ],
+      ),
     );
   }
 
@@ -104,7 +106,8 @@ class _CategoriasViewState extends State<_CategoriasView> {
     await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => DeleteCategoriaDialog(categoria: categoria, viewModel: vm),
+      builder: (_) =>
+          DeleteCategoriaDialog(categoria: categoria, viewModel: vm),
     );
   }
 
@@ -114,10 +117,10 @@ class _CategoriasViewState extends State<_CategoriasView> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) =>ListenableBuilder(
+      builder: (context) => ListenableBuilder(
         listenable: vm,
         builder: (ctx, _) => AddCategoriaDialog(vm: vm),
-      )
+      ),
     );
   }
 
@@ -125,12 +128,12 @@ class _CategoriasViewState extends State<_CategoriasView> {
     final vm = context.read<CategoriaViewModel>();
     vm.limpiarMensajes();
     showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) =>ListenableBuilder(
-          listenable: vm,
-          builder: (ctx, _) => EditCategoriaDialog(categoria: categoria, vm: vm),
-        )
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => ListenableBuilder(
+        listenable: vm,
+        builder: (ctx, _) => EditCategoriaDialog(categoria: categoria, vm: vm),
+      ),
     );
   }
 
@@ -155,11 +158,16 @@ class _CategoriasViewState extends State<_CategoriasView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<CategoriaViewModel>();
+    final esAdmin =
+        context.read<AuthViewModel>().session?.usuario.rol ==
+        RoleEnum.ADMINISTRADOR.name;
 
     Widget list = RefreshIndicator(
       onRefresh: () => context.read<CategoriaViewModel>().cargar(),
       child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: ClampingScrollPhysics(),
+        ),
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
@@ -174,22 +182,26 @@ class _CategoriasViewState extends State<_CategoriasView> {
               ),
             ),
           ),
-          vm.categorias.isEmpty ?
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(child: StatusView.noResults()),
-          ) :
-          SliverList.builder(
-            itemCount: vm.categorias.length,
-            itemBuilder: (_, i) {
-              final cat = vm.categorias[i];
-              return CategoriaCard(
-                categoria: cat,
-                onPressButton: (categoria) => _categoriaBottomSheet(categoria),
-              );
-            },
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 80)), // espacio para el FAB
+          vm.categorias.isEmpty
+              ? SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(child: StatusView.noResults()),
+                )
+              : SliverList.builder(
+                  itemCount: vm.categorias.length,
+                  itemBuilder: (_, i) {
+                    final cat = vm.categorias[i];
+                    return CategoriaCard(
+                      categoria: cat,
+                      mostrarAcciones: esAdmin,
+                      onPressButton: (categoria) =>
+                          _categoriaBottomSheet(categoria),
+                    );
+                  },
+                ),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: 80),
+          ), // espacio para el FAB
         ],
       ),
     );
@@ -202,14 +214,18 @@ class _CategoriasViewState extends State<_CategoriasView> {
           children: [
             SizedBox(
               height: constraints.maxHeight,
-              child: StatusView.empty(title: "No hay categorías registradas")
+              child: StatusView.empty(title: "No hay categorías registradas"),
             ),
           ],
         ),
       ),
     );
 
-    if(vm.errorObjList != null) return StatusView.byApiException(exception: vm.errorObj!, onRetry: vm.cargar);
+    if (vm.errorObjList != null)
+      return StatusView.byApiException(
+        exception: vm.errorObjList!,
+        onRetry: vm.cargar,
+      );
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -217,15 +233,21 @@ class _CategoriasViewState extends State<_CategoriasView> {
         enabled: vm.isFetching,
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: vm.isFetching ? listPlaceholder : (vm.categorias.isEmpty && _searchController.text == "") ? emptyList : list,
+          child: vm.isFetching
+              ? listPlaceholder
+              : (vm.categorias.isEmpty && _searchController.text == "")
+              ? emptyList
+              : list,
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.primario.c400,
-        onPressed: _newCategoriaModal,
-        elevation: 1,
-        child: Icon(LucideIcons600.plus, color: Colors.white),
-      ),
+      floatingActionButton: esAdmin
+          ? FloatingActionButton(
+              backgroundColor: AppColors.primario.c400,
+              onPressed: _newCategoriaModal,
+              elevation: 1,
+              child: Icon(LucideIcons600.plus, color: Colors.white),
+            )
+          : null,
     );
   }
 }

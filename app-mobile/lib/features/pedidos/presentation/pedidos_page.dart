@@ -1,10 +1,12 @@
 import 'package:ecommerce_app/core/layout/escaner_page.dart';
+import 'package:ecommerce_app/core/ui/app_toast.dart';
 import 'package:ecommerce_app/features/auth/presentation/auth_view_model.dart';
 import 'package:ecommerce_app/features/pedidos/domain/pedido_estado.dart';
 import 'package:ecommerce_app/features/pedidos/domain/pedido_public.dart';
 import 'package:ecommerce_app/features/pedidos/presentation/viewmodel/pedido_view_model.dart';
 import 'package:ecommerce_app/ventas/domain/metodo_pago.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter_plus/qr_flutter_plus.dart';
@@ -121,21 +123,25 @@ class _PedidosPageState extends State<PedidosPage> {
     if (entregado == null) {
       _mostrarError(vm.errorMessage ?? 'No se pudo completar la entrega.');
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Pedido ${entregado.textPedido} entregado. '
-            '${entregado.ventaId == null ? 'Venta registrada.' : 'Venta #${entregado.ventaId} registrada.'}',
-          ),
-        ),
+      AppToast.show(
+        context,
+        variant: ToastType.success,
+        title: 'Pedido ${entregado.textPedido} entregado',
+        message: entregado.ventaId == null
+            ? 'Venta registrada.'
+            : 'Venta #${entregado.ventaId} registrada.',
       );
       await _cargar(context);
     }
   }
 
   void _mostrarError(String mensaje) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(mensaje)));
+    AppToast.show(
+      context,
+      variant: ToastType.error,
+      title: 'No se pudo completar la acción',
+      message: mensaje,
+    );
   }
 
   @override
@@ -356,6 +362,20 @@ class _PedidoCard extends StatelessWidget {
               ),
             if (pedido.motivoRechazo != null)
               Text('Motivo: ${pedido.motivoRechazo}'),
+            if (pedido.historialEstados.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Historial de estados',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              for (final cambio in pedido.historialEstados)
+                Text(
+                  '${cambio.fecha == null ? '' : DateFormat('dd/MM/yy HH:mm').format(cambio.fecha!)} · ${cambio.estado.replaceFirst('PED_', '')}'
+                  '${cambio.usuarioNombre == null ? '' : ' · ${cambio.usuarioNombre}'}'
+                  '${cambio.motivo == null ? '' : ' · ${cambio.motivo}'}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
             if (acciones.isNotEmpty)
               Align(
                 alignment: Alignment.centerRight,
@@ -422,8 +442,7 @@ class _PedidoCard extends StatelessWidget {
                     version: QrVersions.auto,
                     size: 220,
                     backgroundColor: Colors.white,
-                    semanticsLabel:
-                        'Código QR del pedido ${pedido.textPedido}',
+                    semanticsLabel: 'Código QR del pedido ${pedido.textPedido}',
                   ),
                 ),
                 const SizedBox(height: 12),

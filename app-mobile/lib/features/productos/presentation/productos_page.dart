@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:ecommerce_app/core/layout/status_view.dart';
 import 'package:ecommerce_app/core/ui/custom_form_field.dart';
-import 'package:ecommerce_app/features/auth/presentation/auth_view_model.dart';
 import 'package:ecommerce_app/core/ui/bottom_sheet_container.dart';
 import 'package:ecommerce_app/core/ui/pressable_item.dart';
 import 'package:ecommerce_app/core/theme/colors.dart';
 import 'package:ecommerce_app/features/auth/domain/role_enum.dart';
+import 'package:ecommerce_app/features/auth/presentation/auth_view_model.dart';
 import 'package:ecommerce_app/features/categorias/domain/categoria.dart';
 import 'package:ecommerce_app/features/categorias/domain/categoria_repository.dart';
 import 'package:ecommerce_app/features/inventario/presentation/historial_entradas_producto.dart';
@@ -36,9 +36,9 @@ class ProductosPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (ctx) => ProductoViewModel(
-        productoRepository: ctx.read<ProductoRepository>(),
-      )..cargar(),
+      create: (ctx) =>
+          ProductoViewModel(productoRepository: ctx.read<ProductoRepository>())
+            ..cargar(),
       child: const _ProductosView(),
     );
   }
@@ -51,7 +51,6 @@ class _ProductosView extends StatefulWidget {
 }
 
 class _ProductosViewState extends State<_ProductosView> {
-  late final role = context.read<AuthViewModel>().session?.usuario.rol;
   final _searchController = TextEditingController();
   int _categoria = 0;
   Timer? _debounce;
@@ -60,21 +59,23 @@ class _ProductosViewState extends State<_ProductosView> {
   int _stock = 0;
   int _order = 0;
 
-  void _resetFilters(){
+  void _resetFilters() {
     _visibility = 0;
     _stock = 0;
     _order = 0;
   }
-  void _setVisibility(int value){
+
+  void _setVisibility(int value) {
     _visibility = value;
   }
-  void _setOrder(int value){
+
+  void _setOrder(int value) {
     _order = value;
   }
-  void _setStock(int value){
+
+  void _setStock(int value) {
     _stock = value;
   }
-
 
   @override
   void dispose() {
@@ -87,7 +88,12 @@ class _ProductosViewState extends State<_ProductosView> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 500), () {
       if (!mounted) return;
-      final params = _categoria == 0 ? ProductoParams().copyWith(query: value.trim()) : ProductoParams().copyWith(query: value.trim(), categoria: _categoria);
+      final params = _categoria == 0
+          ? ProductoParams().copyWith(query: value.trim())
+          : ProductoParams().copyWith(
+              query: value.trim(),
+              categoria: _categoria,
+            );
       context.read<ProductoViewModel>().setParams(params);
     });
   }
@@ -104,7 +110,7 @@ class _ProductosViewState extends State<_ProductosView> {
     );
   }
 
-  void _filtrosModal(ProductoViewModel vm) async{
+  void _filtrosModal(ProductoViewModel vm) async {
     vm.limpiarMensajes();
     final params = await showDialog<ProductoParams?>(
       context: context,
@@ -118,29 +124,35 @@ class _ProductosViewState extends State<_ProductosView> {
         setVisibility: _setVisibility,
         setOrder: _setOrder,
         setStock: _setStock,
-      )
+      ),
     );
-    if(params == null){
+    if (params == null) {
       return;
     } else {
       vm.setParams(params);
     }
   }
 
-  Future<void> _editProductoPage(Producto p, ProductoViewModel vm, BuildContext sheetContext) async {
+  Future<void> _editProductoPage(
+    Producto p,
+    ProductoViewModel vm,
+    BuildContext sheetContext,
+  ) async {
     Navigator.pop(sheetContext); // cierra el bottom sheet
     final cambio = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (_) => EditarProductoView(productoId: p.id),
-      ),
+      MaterialPageRoute(builder: (_) => EditarProductoView(productoId: p.id)),
     );
     if (cambio == true && mounted) {
       vm.cargar();
     }
   }
 
-  void _deleteProductoModal(Producto prod, ProductoViewModel vm, BuildContext sheetContext) {
+  void _deleteProductoModal(
+    Producto prod,
+    ProductoViewModel vm,
+    BuildContext sheetContext,
+  ) {
     Navigator.pop(sheetContext);
     vm.limpiarMensajes();
     showDialog<bool?>(
@@ -150,7 +162,11 @@ class _ProductosViewState extends State<_ProductosView> {
     );
   }
 
-  void _changeStatusProductoModal(Producto prod, ProductoViewModel vm, BuildContext sheetContext) {
+  void _changeStatusProductoModal(
+    Producto prod,
+    ProductoViewModel vm,
+    BuildContext sheetContext,
+  ) {
     Navigator.pop(sheetContext);
     vm.limpiarMensajes();
     showDialog<bool?>(
@@ -160,40 +176,59 @@ class _ProductosViewState extends State<_ProductosView> {
     );
   }
 
-  Categoria placeholder = Categoria(id: 0, nombre: "nombre", descripcion: "descripcion", tieneProductos: false);
+  Categoria placeholder = Categoria(
+    id: 0,
+    nombre: "nombre",
+    descripcion: "descripcion",
+    tieneProductos: false,
+  );
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ProductoViewModel>();
     final categorias = context.read<CategoriaRepository>();
-
-    final rol = context.read<AuthViewModel>().session?.usuario.rol;
-    final esAdmin = rol == RoleEnum.ADMINISTRADOR.name;
+    final esAdmin =
+        context.read<AuthViewModel>().session?.usuario.rol ==
+        RoleEnum.ADMINISTRADOR.name;
 
     Widget pictureOptions(Producto prod, BuildContext sheetContext) {
       return BottomSheetContainer(
         children: [
-          Text(prod.nombre, style: Theme.of(sheetContext).textTheme.titleLarge!.copyWith(fontWeight: FontWeight.bold)),
+          Text(
+            prod.nombre,
+            style: Theme.of(sheetContext).textTheme.titleLarge!
+                .copyWith(fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 4),
-          Text("En stock: ${prod.stockActual}", style: Theme.of(sheetContext).textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w600, color: prod.stockActual <= prod.stockMinimo ? AppColors.error.main : AppColors.info.main)),
+          Text(
+            "En stock: ${prod.stockActual}",
+            style: Theme.of(sheetContext).textTheme.titleMedium!.copyWith(
+              fontWeight: FontWeight.w600,
+              color: prod.stockActual <= prod.stockMinimo
+                  ? AppColors.error.main
+                  : AppColors.info.main,
+            ),
+          ),
           const SizedBox(height: 8),
-          PressableItem(
-            icon: LucideIcons.edit,
-            text: "Modificar",
-            onPress: () => _editProductoPage(prod, vm, sheetContext),
-          ),
-          PressableItem(
-            icon: LucideIcons.vault,
-            text: prod.estado.name == ProductoEstado.PROD_ACTIVO.name
-                ? 'Descontinuar'
-                : 'Reanudar',
-            onPress: () => _changeStatusProductoModal(prod, vm, sheetContext),
-          ),
-          PressableItem(
-            icon: LucideIcons.trash,
-            text: "Eliminar",
-            onPress: () => _deleteProductoModal(prod, vm, sheetContext),
-          ),
+          if (esAdmin) ...[
+            PressableItem(
+              icon: LucideIcons.edit,
+              text: "Modificar",
+              onPress: () => _editProductoPage(prod, vm, sheetContext),
+            ),
+            PressableItem(
+              icon: LucideIcons.vault,
+              text: prod.estado.name == ProductoEstado.PROD_ACTIVO.name
+                  ? 'Descontinuar'
+                  : 'Reanudar',
+              onPress: () => _changeStatusProductoModal(prod, vm, sheetContext),
+            ),
+            PressableItem(
+              icon: LucideIcons.trash,
+              text: "Eliminar",
+              onPress: () => _deleteProductoModal(prod, vm, sheetContext),
+            ),
+          ],
           PressableItem(
             icon: LucideIcons.packagePlus,
             text: "Reabastecer",
@@ -201,7 +236,7 @@ class _ProductosViewState extends State<_ProductosView> {
               Navigator.pop(sheetContext);
               final registrada = await showDialog<bool>(
                 context: context,
-                builder: (context) => EntradaIndividualModal(producto: prod)
+                builder: (context) => EntradaIndividualModal(producto: prod),
               );
               if (registrada == true && mounted) await vm.cargar(true);
             },
@@ -213,12 +248,12 @@ class _ProductosViewState extends State<_ProductosView> {
               Navigator.pop(sheetContext);
               final salidaRegistrada = await showDialog<bool>(
                 context: context,
-                builder: (context) => PerdidaIndividualModal(producto: prod)
+                builder: (context) => PerdidaIndividualModal(producto: prod),
               );
               if (salidaRegistrada == true && mounted) await vm.cargar(true);
             },
           ),
-          if(esAdmin) PressableItem(
+          PressableItem(
             icon: LucideIcons.bookBookmark,
             text: "Movimientos",
             onPress: () {
@@ -226,12 +261,13 @@ class _ProductosViewState extends State<_ProductosView> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => HistorialEntradasProducto(productoId: prod.id),
+                  builder: (_) =>
+                      HistorialEntradasProducto(productoId: prod.id),
                 ),
               );
             },
-          )
-        ]
+          ),
+        ],
       );
     }
 
@@ -254,7 +290,7 @@ class _ProductosViewState extends State<_ProductosView> {
               ),
               IconButton(
                 onPressed: () {},
-                icon: const Icon(LucideIcons.listFilter, size: 24,),
+                icon: const Icon(LucideIcons.listFilter, size: 24),
                 padding: .all(12),
                 color: Colors.white,
                 style: IconButton.styleFrom(
@@ -263,12 +299,19 @@ class _ProductosViewState extends State<_ProductosView> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-              )
-            ]
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           CategoriaTabs(
-            categorias: [placeholder, placeholder, placeholder, placeholder, placeholder, placeholder],
+            categorias: [
+              placeholder,
+              placeholder,
+              placeholder,
+              placeholder,
+              placeholder,
+              placeholder,
+            ],
             seleccionada: 0,
             onSelect: _onCategoria,
           ),
@@ -293,7 +336,9 @@ class _ProductosViewState extends State<_ProductosView> {
     Widget list = RefreshIndicator(
       onRefresh: () => context.read<ProductoViewModel>().cargar(),
       child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: ClampingScrollPhysics(),
+        ),
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
@@ -316,7 +361,7 @@ class _ProductosViewState extends State<_ProductosView> {
                   ),
                   IconButton(
                     onPressed: () => _filtrosModal(vm),
-                    icon: const Icon(LucideIcons.listFilter, size: 24,),
+                    icon: const Icon(LucideIcons.listFilter, size: 24),
                     padding: .all(13),
                     color: Colors.white,
                     style: IconButton.styleFrom(
@@ -325,65 +370,79 @@ class _ProductosViewState extends State<_ProductosView> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                  )
-                ]
-              )
+                  ),
+                ],
+              ),
             ),
           ),
           SliverToBoxAdapter(
-            child: FutureBuilder(future: categorias.listaPersonal(), builder: (context, snapshot) {
-              if(snapshot.connectionState != ConnectionState.done) {
-                return Center(
-                  child: SizedBox(width: 50, height: 50, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primario.c400)),
+            child: FutureBuilder(
+              future: categorias.listaPersonal(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return Center(
+                    child: SizedBox(
+                      width: 50,
+                      height: 50,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.primario.c400,
+                      ),
+                    ),
+                  );
+                }
+                return CategoriaTabs(
+                  categorias: snapshot.data ?? [],
+                  seleccionada: _categoria,
+                  onSelect: _onCategoria,
                 );
-              }
-              return CategoriaTabs(
-                categorias: snapshot.data ?? [],
-                seleccionada: _categoria,
-                onSelect: _onCategoria,
-              );
-            }),
+              },
+            ),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
-          vm.productos.isEmpty ?
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(child: StatusView.noResults()),
-          ) :
-          SliverMasonryGrid.count(
-            crossAxisCount: 2,
-            mainAxisSpacing: 4,
-            crossAxisSpacing: 4,
-            childCount: vm.productos.length,
-            itemBuilder: (_, i) {
-              final prod = vm.productos[i];
-              return ProductoCard(
-                producto: prod,
-                onPressButton: () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  showDragHandle: true,
-                  enableDrag: true,
-                  backgroundColor: Colors.white,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(20),
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  builder: (sheetContext) => pictureOptions(prod, sheetContext),
-                ),
-                onCardTouch: () => Navigator.push<bool>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => DetallesProductoGestion(productoId: prod.id)
-                  ),
+          vm.productos.isEmpty
+              ? SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(child: StatusView.noResults()),
                 )
-              );
-            },
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 80)), // espacio para el FAB
+              : SliverMasonryGrid.count(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 4,
+                  crossAxisSpacing: 4,
+                  childCount: vm.productos.length,
+                  itemBuilder: (_, i) {
+                    final prod = vm.productos[i];
+                    return ProductoCard(
+                      producto: prod,
+                      onPressButton: () => showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        useSafeArea: true,
+                        showDragHandle: true,
+                        enableDrag: true,
+                        backgroundColor: Colors.white,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(20),
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        builder: (sheetContext) =>
+                            pictureOptions(prod, sheetContext),
+                      ),
+                      onCardTouch: () => Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              DetallesProductoGestion(productoId: prod.id),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: 80),
+          ), // espacio para el FAB
         ],
       ),
     );
@@ -403,7 +462,11 @@ class _ProductosViewState extends State<_ProductosView> {
       ),
     );
 
-    if(vm.errorObjList != null) return StatusView.byApiException(exception: vm.errorObj!, onRetry: vm.cargar);
+    if (vm.errorObjList != null)
+      return StatusView.byApiException(
+        exception: vm.errorObj!,
+        onRetry: vm.cargar,
+      );
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -411,24 +474,32 @@ class _ProductosViewState extends State<_ProductosView> {
         enabled: vm.isFetching,
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child:  vm.isFetching ? loadingPlaceholder : (vm.productos.isEmpty && _searchController.text == "" && vm.productoParams.isEmpty) ? emptyList : list,
+          child: vm.isFetching
+              ? loadingPlaceholder
+              : (vm.productos.isEmpty &&
+                    _searchController.text == "" &&
+                    vm.productoParams.isEmpty)
+              ? emptyList
+              : list,
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: null,
-        backgroundColor: AppColors.primario.c400,
-        onPressed: () async {
-          final cambio = await Navigator.push<bool>(
-            context,
-            MaterialPageRoute(builder: (_) => const NuevoProductoView()),
-          );
-          if (cambio == true && mounted) {
-            context.read<ProductoViewModel>().cargar();
-          }
-        },
-        elevation: 1,
-        child: Icon(LucideIcons600.plus, color: Colors.white),
-      ),
+      floatingActionButton: esAdmin
+          ? FloatingActionButton(
+              heroTag: null,
+              backgroundColor: AppColors.primario.c400,
+              onPressed: () async {
+                final cambio = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NuevoProductoView()),
+                );
+                if (cambio == true && mounted) {
+                  context.read<ProductoViewModel>().cargar();
+                }
+              },
+              elevation: 1,
+              child: Icon(LucideIcons600.plus, color: Colors.white),
+            )
+          : null,
     );
   }
 }
