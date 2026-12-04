@@ -17,7 +17,7 @@ void main() {
         pedidoJson(estado: 'PED_CONFIRMADO'),
       ]);
       await pulsar(tester, 'Confirmar');
-      expect(find.text('Confirmado'), findsWidgets);
+      expect(find.text('confirmado'), findsWidgets);
     },
   );
 }

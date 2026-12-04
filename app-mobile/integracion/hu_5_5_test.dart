@@ -19,7 +19,7 @@ void main() {
         final pedido = await (await e.cliente).data(
           'POST',
           '/pedidos',
-          body: {'carrito': ds.obtenerCarrito().toJson()},
+          body: PedidoRequestDto(carrito: ds.obtenerCarrito()).toJson(),
         );
         expect(pedido['estado'], 'PED_PENDIENTE');
         expect(pedido['clienteId'], (await e.cliente).usuario['id']);

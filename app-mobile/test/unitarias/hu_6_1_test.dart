@@ -10,5 +10,20 @@ void main() {
     expect(pedido.carrito.single.cantidad, 2);
     expect(pedido.carrito.single.precioUnitario, 22);
     expect(pedido.costo, 44);
+    // Contrato vigente de POST /pedidos: el DTO prepara campos primitivos
+    // requeridos por Jackson en lugar de enviar el JSON local de Hive.
+    final c = Carrito(
+      items: [CarritoItem(producto: e.publico, cantidad: 2)],
+      cantidad: 2,
+    );
+    final body = PedidoRequestDto(carrito: c).toJson();
+    final producto =
+        (((body['carrito'] as Map)['items'] as List).single as Map)['producto']
+            as Map;
+    expect(producto['id'], 8);
+    expect(producto['precioVenta'], 22);
+    expect(producto['stockActual'], 20);
+    expect(producto['stockMinimo'], 0);
+    expect(producto['stockReservado'], 0);
   });
 }

@@ -8,8 +8,7 @@ void main() {
       final e = Escenario();
       addTearDown(e.cerrar);
       await e.montar(tester, const VentasPage(), rol: 'EMPLEADO');
-      await tester.tap(find.byTooltip('Agregar al carrito').first);
-      await asentar(tester);
+      await escanearParaVenta(tester);
       await pulsar(tester, 'Continuar al pago');
       for (final metodo in ['Efectivo', 'Tarjeta', 'Transferencia']) {
         expect(find.text(metodo), findsWidgets);

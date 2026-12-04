@@ -9,7 +9,7 @@ void main() {
       addTearDown(e.cerrar);
       await e.montar(tester, const PedidosPage(), rol: 'CLIENTE');
       expect(find.textContaining('00021'), findsWidgets);
-      expect(find.text('Pendiente'), findsWidgets);
+      expect(find.text('pendiente'), findsWidgets);
       expect(find.textContaining('Coca-Cola 600 ml'), findsWidgets);
       expect(find.textContaining('44.00'), findsWidgets);
     },

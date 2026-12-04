@@ -18,7 +18,7 @@ void main() {
           () async => (await e.admin).multipart(
             'POST',
             '/productos',
-            e.datosProducto(p),
+            e.datosProducto({...p, 'nombre': 'Otro ${e.letras(e.unico)}'}),
             file: await e.imagen(),
           ),
         );

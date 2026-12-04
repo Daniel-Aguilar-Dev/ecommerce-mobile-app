@@ -20,7 +20,7 @@ void main() {
         pedidoJson(estado: 'PED_LISTO', qr: 'qr-21'),
       ]);
       await pulsar(tester, 'Marcar listo');
-      expect(find.text('Listo para recoger'), findsWidgets);
+      expect(find.text('listo'), findsWidgets);
     },
   );
 }

@@ -1,4 +1,9 @@
 import 'dart:convert';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:file/memory.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -217,6 +222,7 @@ Map<String, dynamic> categoriaJson({
   'descripcion': 'Bebidas frías',
   'tieneProductos': productos,
   'createdAt': '2026-01-01T10:00:00',
+  'updatedAt': '2026-01-02T10:00:00',
   'createdBy': 1,
 };
 Map<String, dynamic> productoJson({
@@ -244,8 +250,9 @@ Map<String, dynamic> productoJson({
   'categoria': categoriaJson(),
   'imagenPublicId': 'producto-8',
   'imagenVersion': 1,
-  'imagenUrl': '',
+  'imagenUrl': 'https://imagenes.pruebas.invalid/producto.png',
   'createdAt': '2026-01-01T10:00:00',
+  'updatedAt': '2026-01-02T10:00:00',
   'createdBy': 1,
 };
 Map<String, dynamic> publicoJson({
@@ -265,7 +272,7 @@ Map<String, dynamic> publicoJson({
   'unidadMedida': 'PZA',
   'estado': estado,
   'categoria': categoriaJson(),
-  'imagen': '',
+  'imagen': 'https://imagenes.pruebas.invalid/producto.png',
   'estadoStock': stock == 0 ? 'Agotado' : 'Disponible',
 };
 Map<String, dynamic> pedidoJson({
@@ -286,6 +293,7 @@ Map<String, dynamic> pedidoJson({
   'codigoQr': qr,
   'entregable': estado == 'PED_LISTO',
   'createdAt': '2026-01-01T10:00:00',
+  'updatedAt': '2026-01-02T10:00:00',
   'ventaId': estado == 'PED_ENTREGADO' ? 31 : null,
   'carrito': {
     'cantidad': cantidad,
@@ -422,7 +430,42 @@ class PedidosSinEventos extends PedidoRepositoryImpl {
   Stream<String> escucharCambiosPersonal() => eventos.stream;
 }
 
+// Cache de imágenes en memoria: sin HTTP, archivos del sistema ni plugins.
+class CacheImagenesPrueba extends BaseCacheManager with ImageCacheManager {
+  final archivo = MemoryFileSystem().file('/producto.png')
+    ..writeAsBytesSync(
+      base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFUlEQVR4nGP8//8/AzbAhFV00EoAAFbUAw037MyjAAAAAElFTkSuQmCC',
+      ),
+    );
+  @override
+  Stream<FileResponse> getFileStream(
+    String url, {
+    String? key,
+    Map<String, String>? headers,
+    bool withProgress = false,
+  }) => Stream.value(FileInfo(archivo, FileSource.Cache, DateTime(2100), url));
+  @override
+  Stream<FileResponse> getImageFile(
+    String url, {
+    String? key,
+    Map<String, String>? headers,
+    bool withProgress = false,
+    int? maxHeight,
+    int? maxWidth,
+  }) => getFileStream(
+    url,
+    key: key,
+    headers: headers,
+    withProgress: withProgress,
+  );
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class Escenario {
+  bool _imagenesPreparadas = false;
+  final observadorEscaner = ObservadorEscanerPrueba();
   final List<http.Request> solicitudes = [];
   final Map<String, List<http.Response>> respuestas = {};
   final tokens = TokensMemoria();
@@ -622,6 +665,7 @@ class Escenario {
     ],
     child: MaterialApp(
       theme: ECommerceAppTheme.build(),
+      navigatorObservers: [observadorEscaner],
       home: Scaffold(body: pagina),
     ),
   );
@@ -630,6 +674,16 @@ class Escenario {
     Widget pagina, {
     String rol = 'ADMINISTRADOR',
   }) async {
+    if (!_imagenesPreparadas) {
+      _imagenesPreparadas = true;
+      final anterior = CachedNetworkImageProvider.defaultCacheManager;
+      CachedNetworkImageProvider.defaultCacheManager = CacheImagenesPrueba();
+      addTearDown(() {
+        PaintingBinding.instance.imageCache.clear();
+        PaintingBinding.instance.imageCache.clearLiveImages();
+        CachedNetworkImageProvider.defaultCacheManager = anterior;
+      });
+    }
     await sesion(rol);
     await initializeDateFormatting('es_MX');
     tester.view.physicalSize = const Size(1200, 1600);
@@ -665,6 +719,10 @@ extension ProductoParaPrueba on ProductoResponseDto {
     imagenPublicId: imagenPublicId,
     imagenVersion: imagenVersion,
     imagenUrl: imagenUrl,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+    createdBy: createdBy,
+    updatedBy: updatedBy,
   );
 }
 
@@ -738,12 +796,42 @@ Future<void> abrirMenu(WidgetTester tester) async {
   await asentar(tester);
 }
 
-Future<void> resultadoEscaneo(WidgetTester tester, String codigo) async {
-  // El resultado de la ruta sustituye la captura de cámara, no la lógica de pedidos.
-  await tester.tap(find.text('Escanear QR para entregar'));
-  tester.state<NavigatorState>(find.byType(Navigator).first).pop(codigo);
-  await asentar(tester);
+class ObservadorEscanerPrueba extends NavigatorObserver {
+  String? codigo;
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    final resultado = codigo;
+    if (resultado == null || previousRoute == null) return;
+    codigo = null;
+    // La ruta ya pertenece al Navigator; la microtarea evita su bloqueo interno.
+    scheduleMicrotask(() {
+      if (route.isCurrent) navigator!.pop(resultado);
+    });
+  }
 }
+
+Future<void> resultadoRutaEscaner(
+  WidgetTester tester,
+  String boton,
+  String codigo,
+) async {
+  final nav = tester.widget<Navigator>(find.byType(Navigator).first);
+  final observador = nav.observers.whereType<ObservadorEscanerPrueba>().single;
+  observador.codigo = codigo;
+  await pulsar(tester, boton);
+  expect(
+    observador.codigo,
+    isNull,
+    reason: 'El botón debe abrir la ruta del escáner.',
+  );
+}
+
+Future<void> resultadoEscaneo(WidgetTester tester, String codigo) =>
+    resultadoRutaEscaner(tester, 'Escanear QR para entregar', codigo);
+Future<void> escanearParaVenta(
+  WidgetTester tester, [
+  String codigo = '7501055300075',
+]) => resultadoRutaEscaner(tester, 'Escanear producto para agregar', codigo);
 
 Finder campoEtiqueta(String label) => find.descendant(
   of: find.byWidgetPredicate((w) => w is CustomField && w.label == label),

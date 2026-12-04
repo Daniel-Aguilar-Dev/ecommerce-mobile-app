@@ -8,8 +8,8 @@ void main() {
       final e = Escenario();
       addTearDown(e.cerrar);
       await e.montar(tester, const NuevoProductoView());
-      expect(find.text('Nombre del producto'), findsOneWidget);
-      expect(find.text('Descripción'), findsOneWidget);
+      expect(campoEtiqueta('Nombre del producto'), findsOneWidget);
+      expect(campoEtiqueta('Descripción'), findsOneWidget);
       tester.state<FormState>(find.byType(Form).first).validate();
       await tester.pump();
       expect(

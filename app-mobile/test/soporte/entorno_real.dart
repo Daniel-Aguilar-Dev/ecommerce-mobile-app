@@ -1,5 +1,9 @@
 // Integración con HTTP y almacenamiento reales. No utiliza MockClient.
 import 'dart:convert';
+
+import 'package:ecommerce_app/features/pedidos/data/models/pedido_request_dto.dart';
+export 'package:ecommerce_app/features/pedidos/data/models/pedido_request_dto.dart';
+
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -246,7 +250,7 @@ class EntornoReal {
       await (comprador ?? await cliente).data(
         'POST',
         '/pedidos',
-        body: {'carrito': c.toJson()},
+        body: PedidoRequestDto(carrito: c).toJson(),
       ) as Map,
     );
   }

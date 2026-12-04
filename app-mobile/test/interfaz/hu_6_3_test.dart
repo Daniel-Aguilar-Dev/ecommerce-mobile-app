@@ -14,7 +14,7 @@ void main() {
         pedidoJson(estado: 'PED_CANCELADO'),
       ]);
       await pulsar(tester, 'Cancelar');
-      expect(find.text('Cancelado'), findsWidgets);
+      expect(find.text('cancelado'), findsWidgets);
       expect(find.text('Cancelar'), findsNothing);
     },
   );

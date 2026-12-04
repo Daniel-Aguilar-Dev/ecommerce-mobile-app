@@ -7,12 +7,14 @@ void main() {
     (tester) async {
       final e = Escenario();
       addTearDown(e.cerrar);
-      e.ok('GET', '/api/v1/productos', [productoJson(stock: 10, reservado: 9)]);
+      e.ok(
+        'GET',
+        '/api/v1/productos/sku/7501055300075',
+        productoJson(stock: 10, reservado: 9),
+      );
       await e.montar(tester, const VentasPage(), rol: 'EMPLEADO');
-      await tester.tap(find.byTooltip('Agregar al carrito').first);
-      await asentar(tester);
-      await tester.tap(find.byTooltip('Agregar al carrito').first);
-      await asentar(tester);
+      await escanearParaVenta(tester);
+      await escanearParaVenta(tester);
       expect(find.text('No hay más unidades disponibles'), findsWidgets);
     },
   );

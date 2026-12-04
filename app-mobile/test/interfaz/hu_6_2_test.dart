@@ -15,11 +15,11 @@ void main() {
         'PED_CANCELADO',
       ];
       final etiquetas = [
-        'Pendiente',
-        'Confirmado',
-        'Listo para recoger',
-        'Entregado',
-        'Cancelado',
+        'pendiente',
+        'confirmado',
+        'listo',
+        'entregado',
+        'cancelado',
       ];
       for (var n = 0; n < estados.length; n++) {
         await tester.pumpWidget(const SizedBox.shrink());
