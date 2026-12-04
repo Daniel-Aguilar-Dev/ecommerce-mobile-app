@@ -676,14 +676,19 @@ class Escenario {
   }) async {
     if (!_imagenesPreparadas) {
       _imagenesPreparadas = true;
-      final anterior = CachedNetworkImageProvider.defaultCacheManager;
+      // Asignar antes de cualquier lectura evita inicializar DefaultCacheManager
+      // y sus plugins de carpetas/almacenamiento nativo en widget tests.
       CachedNetworkImageProvider.defaultCacheManager = CacheImagenesPrueba();
       addTearDown(() {
         PaintingBinding.instance.imageCache.clear();
         PaintingBinding.instance.imageCache.clearLiveImages();
-        CachedNetworkImageProvider.defaultCacheManager = anterior;
+        // Cada escenario instala su propia caché simulada. No se restaura una
+        // caché nativa: construirla iniciaría plugins fuera del entorno de prueba.
       });
     }
+    // El codec de imágenes usa trabajo del motor que pumpAndSettle no espera.
+    // Resolverlo en runAsync deja la imagen lista en ImageCache antes de dibujar.
+    await tester.runAsync(precargarImagenPrueba);
     await sesion(rol);
     await initializeDateFormatting('es_MX');
     tester.view.physicalSize = const Size(1200, 1600);
@@ -726,6 +731,31 @@ extension ProductoParaPrueba on ProductoResponseDto {
   );
 }
 
+Future<void> precargarImagenPrueba() async {
+  const provider = CachedNetworkImageProvider(
+    'https://imagenes.pruebas.invalid/producto.png',
+  );
+  final stream = provider.resolve(ImageConfiguration.empty);
+  final listo = Completer<void>();
+  late final ImageStreamListener listener;
+  listener = ImageStreamListener(
+    (imagen, sincrona) {
+      // El listener recibe su propia referencia; ImageCache conserva la suya.
+      imagen.dispose();
+      if (!listo.isCompleted) listo.complete();
+    },
+    onError: (Object error, StackTrace? stack) {
+      if (!listo.isCompleted) listo.completeError(error, stack);
+    },
+  );
+  stream.addListener(listener);
+  try {
+    await listo.future.timeout(const Duration(seconds: 5));
+  } finally {
+    stream.removeListener(listener);
+  }
+}
+
 Future<void> asentar(WidgetTester tester) => tester.pumpAndSettle(
   const Duration(milliseconds: 100),
   EnginePhase.sendSemanticsUpdate,
@@ -734,6 +764,30 @@ Future<void> asentar(WidgetTester tester) => tester.pumpAndSettle(
 Future<void> pulsar(WidgetTester tester, String texto) async {
   final target = find.text(texto).last;
   await tester.ensureVisible(target);
+  if (target.hitTestable().evaluate().isEmpty &&
+      find.byType(SnackBar).evaluate().isNotEmpty) {
+    // La notificación flotante del escaneo puede cubrir el siguiente botón.
+    // Cerrarla con su botón visible reproduce lo que haría el usuario.
+    final cerrar = find
+        .descendant(
+          of: find.byType(SnackBar),
+          matching: find.byType(IconButton),
+        )
+        .last;
+    expect(
+      cerrar.hitTestable(),
+      findsOneWidget,
+      reason: 'La notificación debe poder cerrarse.',
+    );
+    await tester.tap(cerrar);
+    await asentar(tester);
+    await tester.ensureVisible(target);
+  }
+  expect(
+    target.hitTestable(),
+    findsOneWidget,
+    reason: 'El control debe estar visible y recibir el toque.',
+  );
   await tester.tap(target);
   await asentar(tester);
 }
