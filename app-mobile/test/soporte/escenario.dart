@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:file/memory.dart';
@@ -688,7 +690,10 @@ class Escenario {
     }
     // El codec de imágenes usa trabajo del motor que pumpAndSettle no espera.
     // Resolverlo en runAsync deja la imagen lista en ImageCache antes de dibujar.
-    await tester.runAsync(precargarImagenPrueba);
+    await tester.runAsync(() async {
+      await cargarFuentesPrueba();
+      await precargarImagenPrueba();
+    });
     await sesion(rol);
     await initializeDateFormatting('es_MX');
     tester.view.physicalSize = const Size(1200, 1600);
@@ -731,6 +736,20 @@ extension ProductoParaPrueba on ProductoResponseDto {
   );
 }
 
+Future<void>? _fuentesPrueba;
+Future<void> cargarFuentesPrueba() => _fuentesPrueba ??= (() async {
+  // El tema usa esta familia; Ahem, la fuente de widget tests, altera sus medidas.
+  final loader = FontLoader('PlusJakartaSans');
+  for (final variante in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    loader.addFont(
+      rootBundle.load(
+        'assets/fonts/plus_jakarta_sans/PlusJakartaSans-$variante.ttf',
+      ),
+    );
+  }
+  await loader.load();
+})();
+
 Future<void> precargarImagenPrueba() async {
   const provider = CachedNetworkImageProvider(
     'https://imagenes.pruebas.invalid/producto.png',
@@ -762,8 +781,21 @@ Future<void> asentar(WidgetTester tester) => tester.pumpAndSettle(
   const Duration(seconds: 5),
 );
 Future<void> pulsar(WidgetTester tester, String texto) async {
-  final target = find.text(texto).last;
-  await tester.ensureVisible(target);
+  final coincidencias = find.text(texto);
+  expect(
+    coincidencias,
+    findsWidgets,
+    reason: 'Debe existir el control: $texto',
+  );
+  final target = coincidencias.last;
+  bool dentroDePantalla() {
+    final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+    return (Offset.zero & size).contains(tester.getCenter(target));
+  }
+
+  // ensureVisible también desplaza los PageView que contienen al control.
+  // No se debe mover una pestaña para alcanzar un botón que ya está en pantalla.
+  if (!dentroDePantalla()) await tester.ensureVisible(target);
   if (target.hitTestable().evaluate().isEmpty &&
       find.byType(SnackBar).evaluate().isNotEmpty) {
     // La notificación flotante del escaneo puede cubrir el siguiente botón.
@@ -781,7 +813,7 @@ Future<void> pulsar(WidgetTester tester, String texto) async {
     );
     await tester.tap(cerrar);
     await asentar(tester);
-    await tester.ensureVisible(target);
+    if (!dentroDePantalla()) await tester.ensureVisible(target);
   }
   expect(
     target.hitTestable(),
