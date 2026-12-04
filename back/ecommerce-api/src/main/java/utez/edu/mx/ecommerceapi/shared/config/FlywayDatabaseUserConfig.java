@@ -78,6 +78,13 @@ public class FlywayDatabaseUserConfig {
                         sql.setString(1, password);
                         sql.execute();
                     }
+                    // La cuenta pertenece a esta API. Si ya existía, su clave debe
+                    // coincidir con el properties que usará la conexión de Spring.
+                    try (PreparedStatement sql = connection.prepareStatement(
+                            "ALTER USER " + account + " IDENTIFIED BY ?")) {
+                        sql.setString(1, password);
+                        sql.execute();
+                    }
                 } else if (event == Event.AFTER_MIGRATE) {
                     verifyPrivileges(connection);
                 }

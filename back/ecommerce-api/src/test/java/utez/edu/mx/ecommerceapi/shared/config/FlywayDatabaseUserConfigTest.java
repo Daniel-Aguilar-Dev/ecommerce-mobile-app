@@ -43,19 +43,31 @@ class FlywayDatabaseUserConfigTest {
         var db = new DatabaseDouble();
         String password = "Con'comillas; y caracteres $ especiales";
         callback("userapi", password, "localhost").handle(Event.BEFORE_MIGRATE, db.context());
-        String creation = db.prepared.getLast();
+        String creation = db.prepared.stream().filter(sql -> sql.startsWith("CREATE USER")).findFirst().orElseThrow();
         assertEquals("CREATE USER IF NOT EXISTS 'userapi'@'localhost' IDENTIFIED BY ?", creation);
         assertFalse(creation.contains(password));
         assertEquals(password, db.parameters.get(creation).get(1));
-        assertEquals(1, db.executions);
+        assertEquals(2, db.executions);
         assertTrue(db.statements.isEmpty());
+    }
+
+    @Test
+    void sincronizaLaContrasenaAunqueLaCuentaYaExistiera() {
+        var db = new DatabaseDouble();
+        String password = "Clave' literal del properties $ 123!";
+        callback("userapi", password, "localhost").handle(Event.BEFORE_MIGRATE, db.context());
+        String alteration = db.prepared.getLast();
+        assertEquals("ALTER USER 'userapi'@'localhost' IDENTIFIED BY ?", alteration);
+        assertEquals(password, db.parameters.get(alteration).get(1));
+        assertFalse(alteration.contains(password));
+        assertEquals(2, db.executions);
     }
 
     @Test
     void creaLaCuentaParaLaIpQueMysqlRecibeComoOrigen() {
         var db = new DatabaseDouble();
         callback("userapi", "clave", "172.17.0.1").handle(Event.BEFORE_MIGRATE, db.context());
-        assertEquals("CREATE USER IF NOT EXISTS 'userapi'@'172.17.0.1' IDENTIFIED BY ?", db.prepared.getLast());
+        assertEquals("ALTER USER 'userapi'@'172.17.0.1' IDENTIFIED BY ?", db.prepared.getLast());
         assertEquals("clave", db.parameters.get(db.prepared.getLast()).get(1));
     }
 
@@ -75,8 +87,8 @@ class FlywayDatabaseUserConfigTest {
         db.tables.remove("pedido_cambios_estado");
         assertDoesNotThrow(() -> callback("userapi", "clave", "localhost")
                 .handle(Event.BEFORE_MIGRATE, db.context()));
-        assertEquals(1, db.executions);
-        assertTrue(db.prepared.getLast().startsWith("CREATE USER IF NOT EXISTS"));
+        assertEquals(2, db.executions);
+        assertTrue(db.prepared.stream().anyMatch(sql -> sql.startsWith("CREATE USER IF NOT EXISTS")));
         // La creación de tablas pertenece a la migración, no a este callback.
         assertFalse(db.prepared.stream().anyMatch(sql -> sql.startsWith("CREATE TABLE")));
     }

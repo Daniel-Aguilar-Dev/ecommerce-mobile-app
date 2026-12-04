@@ -7,7 +7,8 @@ FLUJO AL ARRANCAR
 1. Flyway abre su conexión con la cuenta administrativa configurada.
 2. El callback comprueba las tablas existentes del proyecto. Permite que V1
    agregue el historial pedido_cambios_estado si esa tabla todavía no existe.
-3. Antes de migrar, crea userapi@localhost si todavía no existe. La contraseña
+3. Antes de migrar, crea la cuenta configurada si falta y sincroniza su contraseña
+   mediante ALTER USER si ya existía. La contraseña
    llega mediante un PreparedStatement, no se escribe dentro del archivo SQL.
 4. Flyway registra la base existente como versión 0, sin recrear las tablas.
 5. V1 crea pedido_cambios_estado solo si falta, conserva las tablas y registros
@@ -59,8 +60,9 @@ no recibe esas facultades. Son dos conexiones; Spring no cambia credenciales
 de una conexión ya abierta.
 
 Usar una cuenta exclusiva para esta API: V1 retira sus permisos anteriores.
-Si userapi ya existe, DB_APP_PASSWORD debe coincidir con su contraseña actual;
-CREATE USER IF NOT EXISTS no cambia la clave de una cuenta existente.
+La contraseña de la cuenta dedicada se sincroniza con spring.datasource.password
+antes de las migraciones, incluso si userapi ya existía con una clave anterior.
+No reutilizar esta cuenta para otras aplicaciones con contraseñas diferentes.
 Las cuentas MySQL se distinguen por usuario Y host; userapi@localhost es una
 cuenta diferente de userapi@otro-host.
 
