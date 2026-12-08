@@ -1,0 +1,106 @@
+CUENTA MYSQL DE LA API Y FLYWAY
+
+Se conserva la base local que ya tiene las tablas y los datos del ecommerce.
+No se usa Docker. Esta incorporación no inicializa bases vacías.
+
+FLUJO AL ARRANCAR
+1. Flyway abre su conexión con la cuenta administrativa configurada.
+2. El callback comprueba las tablas existentes del proyecto. Permite que V1
+   agregue el historial pedido_cambios_estado si esa tabla todavía no existe.
+3. Antes de migrar, crea la cuenta configurada si falta y sincroniza su contraseña
+   mediante ALTER USER si ya existía. La contraseña
+   llega mediante un PreparedStatement, no se escribe dentro del archivo SQL.
+4. Flyway registra la base existente como versión 0, sin recrear las tablas.
+5. V1 crea pedido_cambios_estado solo si falta, conserva las tablas y registros
+   existentes, retira permisos anteriores de la cuenta dedicada y concede exclusivamente
+   SELECT, INSERT, UPDATE y DELETE en las 16 tablas de negocio existentes.
+6. Se verifica que la cuenta no tenga DDL, roles, GRANT OPTION ni acceso a otras
+   tablas. No se concede acceso a flyway_schema_history.
+7. Hibernate valida el esquema y Spring utiliza userapi para sus repositorios.
+
+CONFIGURACIÓN PARA CADA COMPAÑERO
+application.properties está ignorado por Git. Cada persona conserva su URL,
+su contraseña administrativa, JWT y Cloudinary. Cambiar únicamente este bloque
+de conexión y agregar la configuración de Flyway del ejemplo:
+
+spring.datasource.url=SU_URL_ACTUAL_DE_LA_BASE_CON_DATOS
+spring.datasource.username=${DB_APP_USER:userapi}
+spring.datasource.password=${DB_APP_PASSWORD}
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+spring.jpa.hibernate.ddl-auto=validate
+
+spring.flyway.enabled=true
+spring.flyway.url=${spring.datasource.url}
+spring.flyway.user=${DB_MIGRATION_USER:root}
+spring.flyway.password=${DB_MIGRATION_PASSWORD}
+spring.flyway.locations=classpath:db/migration
+spring.flyway.baseline-on-migrate=true
+spring.flyway.baseline-version=0
+spring.flyway.baseline-description=Base local existente del ecommerce
+spring.flyway.clean-disabled=true
+spring.flyway.create-schemas=false
+spring.flyway.placeholders.apiUser=${spring.datasource.username}
+spring.flyway.placeholders.apiHost=${app.database.user-host}
+app.database.user-host=${DB_APP_HOST:localhost}
+spring.sql.init.mode=never
+
+Definir en la configuración de ejecución del IDE:
+DB_APP_PASSWORD: contraseña nueva para la cuenta userapi de ESA computadora.
+DB_MIGRATION_USER: cuenta administrativa actual de MySQL, normalmente root.
+DB_MIGRATION_PASSWORD: contraseña administrativa actual de MySQL.
+DB_APP_HOST: localhost para Spring y MySQL ejecutándose en la misma computadora.
+
+En el application.properties local de Jonathan se conservaron las credenciales
+administrativas anteriores para Flyway y se generó una contraseña privada para
+la cuenta CRUD. Esa contraseña no se agrega a ningún archivo compartido.
+
+La cuenta de Flyway necesita crear usuarios y conceder/revocar los permisos
+indicados, además de gestionar el historial y las futuras migraciones. La API
+no recibe esas facultades. Son dos conexiones; Spring no cambia credenciales
+de una conexión ya abierta.
+
+Usar una cuenta exclusiva para esta API: V1 retira sus permisos anteriores.
+La contraseña de la cuenta dedicada se sincroniza con spring.datasource.password
+antes de las migraciones, incluso si userapi ya existía con una clave anterior.
+No reutilizar esta cuenta para otras aplicaciones con contraseñas diferentes.
+Las cuentas MySQL se distinguen por usuario Y host; userapi@localhost es una
+cuenta diferente de userapi@otro-host.
+
+COMPROBACIÓN EN MYSQL DESPUÉS DE ARRANCAR
+Con la cuenta administrativa:
+SHOW GRANTS FOR 'userapi'@'localhost';
+
+Conectarse como userapi, no como root:
+mysql -h localhost -u userapi -p ecommerce_db
+SELECT CURRENT_USER(), DATABASE();
+SELECT COUNT(*) FROM productos;
+EXPLAIN DELETE FROM productos WHERE id = -1;
+
+Las siguientes operaciones deben ser RECHAZADAS. Usan una tabla de comprobación,
+no una tabla real de la aplicación:
+CREATE TABLE prueba_permisos_api (id INT);
+DROP TABLE IF EXISTS prueba_permisos_api;
+
+No ejecutar DROP contra productos u otra tabla real para comprobar permisos.
+
+MIGRACIONES FUTURAS
+Crear V2__descripcion.sql, V3__descripcion.sql, etc. No editar una migración ya
+aplicada ni borrar flyway_schema_history. Si se agrega una tabla de negocio,
+actualizar la lista del callback y conceder CRUD a esa tabla en su migración.
+Hibernate permanece en validate; no cambiarlo a update para userapi.
+
+FUENTES
+Spring Boot 4.1: conexión independiente y callbacks de Flyway:
+https://docs.spring.io/spring-boot/4.1/how-to/data-initialization.html
+MySQL: permisos por operación:
+https://dev.mysql.com/doc/refman/8.4/en/privileges-provided.html
+
+CONEXIÓN A MYSQL CON REENVÍO DE PUERTO / NAT
+La URL JDBC localhost no implica que MySQL reciba al cliente como localhost.
+Si el error indica userapi@172.17.0.1 y skip-name-resolve está activado, configurar
+directamente app.database.user-host=172.17.0.1 en application.properties.
+En MySQL local sin reenvío puede mantenerse app.database.user-host=localhost.
+Se usa el origen que aparece en el error de MySQL, no un host '%' abierto.
+
+R__permisos_crud_api.sql concede CRUD a la cuenta configurada cuando cambia su
+host o su usuario. La V1 ya aplicada no se modifica ni se elimina el historial.
