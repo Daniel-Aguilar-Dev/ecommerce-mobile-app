@@ -21,6 +21,7 @@ class PedidosPage extends StatefulWidget {
 class _PedidosPageState extends State<PedidosPage> {
   PedidoEstado? _estado;
   bool _suscritoAlStream = false;
+  PedidoViewModel? _viewModelPersonal;
 
   @override
   void initState() {
@@ -28,7 +29,8 @@ class _PedidosPageState extends State<PedidosPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (!_esCliente(context)) {
-        context.read<PedidoViewModel>().iniciarSuscripcionPersonal();
+        _viewModelPersonal = context.read<PedidoViewModel>();
+        _viewModelPersonal!.iniciarSuscripcionPersonal();
         _suscritoAlStream = true;
       }
       _cargar(context);
@@ -38,7 +40,7 @@ class _PedidosPageState extends State<PedidosPage> {
   @override
   void dispose() {
     if (_suscritoAlStream) {
-      context.read<PedidoViewModel>().cerrarSuscripcionPersonal();
+      _viewModelPersonal?.cerrarSuscripcionPersonal();
     }
     super.dispose();
   }
@@ -389,7 +391,7 @@ class _PedidoCard extends StatelessWidget {
 
   Future<void> _rechazar(BuildContext context, PedidoViewModel vm) async {
     final controller = TextEditingController();
-    final motivo = await showDialog<String>(
+    final ruta = DialogRoute<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Rechazar pedido'),
@@ -410,7 +412,10 @@ class _PedidoCard extends StatelessWidget {
         ],
       ),
     );
+    final motivo = await Navigator.of(context).push(ruta);
+    await ruta.completed;
     controller.dispose();
+    if (!context.mounted) return;
     if (motivo != null && motivo.isNotEmpty) {
       await onAction(() async {
         await vm.rechazar(pedido.id, motivo);
